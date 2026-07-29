@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "Home Inventory",
+    "slug": "home-inventory",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anushka.homeinventory"
+    },
+    "android": {
+      "package": "com.anushka.homeinventory",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#EA580C",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Home Inventory uses the camera to scan barcodes on your pantry items."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Home Inventory uses your photos so you can attach a picture to an item.",
+          "cameraPermission": "Home Inventory uses the camera so you can photograph an item."
+        }
+      ]
+    ]
+  }
+}

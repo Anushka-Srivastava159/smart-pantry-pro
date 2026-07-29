@@ -1,0 +1,46 @@
+/** Single source of truth for colour and spacing, so screens stay consistent. */
+export const theme = {
+  color: {
+    bg: '#FDFCFB',
+    surface: '#FFFFFF',
+    border: '#EAE6E1',
+    text: '#1C1917',
+    textMuted: '#78716C',
+    accent: '#EA580C',
+    accentSoft: '#FFF3EA',
+    ok: '#15803D',
+    warn: '#B45309',
+    danger: '#B91C1C',
+    dangerSoft: '#FEF2F2',
+  },
+  space: (n: number) => n * 4,
+  radius: { sm: 8, md: 12, lg: 18, pill: 999 },
+} as const;
+
+/** Stock level drives the colour of the progress bar and the badges. */
+export function stockStatus(current: number, min: number): 'out' | 'low' | 'ok' {
+  if (current <= 0) return 'out';
+  if (min > 0 && current <= min) return 'low';
+  return 'ok';
+}
+
+export function statusColor(status: 'out' | 'low' | 'ok'): string {
+  if (status === 'out') return theme.color.danger;
+  if (status === 'low') return theme.color.warn;
+  return theme.color.ok;
+}
+
+/** Days until an ISO date; negative means already past. Null when untracked. */
+export function daysUntil(iso: string): number | null {
+  if (!iso) return null;
+  const target = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / 86400000);
+}
+
+export function formatQty(n: number, unit: string): string {
+  const rounded = Math.round(n * 100) / 100;
+  return `${rounded}${unit === 'pcs' ? '' : ''} ${unit}`.trim();
+}

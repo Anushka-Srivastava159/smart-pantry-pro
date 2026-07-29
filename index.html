@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Pantry Pro</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+        #reader { border: none !important; width: 100% !important; overflow: hidden; border-radius: 1.5rem; }
+        #reader__dashboard_section_csr button {
+            background: #f97316 !important;
+            color: white !important;
+            border-radius: 12px !important;
+            padding: 10px 20px !important;
+            text-transform: uppercase !important;
+            font-weight: 800 !important;
+            font-size: 11px !important;
+            letter-spacing: 0.05em !important;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 pb-24">
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+        // Constants
+        const INITIAL_CATEGORIES = [
+            "Atta & Grains", "Dals & Pulses", "Spices & Masalas", 
+            "Oils, Ghee & Tadka", "Rice & Poha", "Dairy & Cold", 
+            "Snacks & Namkeen", "Other Essentials"
+        ];
+
+        const UNIT_CONVERSIONS = {
+            'g': { threshold: 1000, ratio: 0.001, target: 'Kg' },
+            'ml': { threshold: 1000, ratio: 0.001, target: 'L' }
+        };
+
+        const DEFAULT_ITEMS = [
+            { id: 1, name: "Chakki Atta", category: "Atta & Grains", current: 5000, min: 2000, usage: 500, restock: 5000, unit: "g", barcode: "" },
+            { id: 2, name: "Toor Dal", category: "Dals & Pulses", current: 1000, min: 500, usage: 200, restock: 1000, unit: "g", barcode: "" },
+            { id: 3, name: "Moong Dal", category: "Dals & Pulses", current: 1000, min: 300, usage: 200, restock: 1000, unit: "g", barcode: "" },
+            { id: 4, name: "Turmeric Powder", category: "Spices & Masalas", current: 200, min: 50, usage: 10, restock: 200, unit: "g", barcode: "" },
+            { id: 5, name: "Red Chilli Powder", category: "Spices & Masalas", current: 200, min: 50, usage: 10, restock: 200, unit: "g", barcode: "" },
+            { id: 6, name: "Garam Masala", category: "Spices & Masalas", current: 100, min: 30, usage: 5, restock: 100, unit: "g", barcode: "" },
+            { id: 7, name: "Mustard Oil", category: "Oils, Ghee & Tadka", current: 1000, min: 300, usage: 50, restock: 1000, unit: "ml", barcode: "" },
+            { id: 8, name: "Desi Ghee", category: "Oils, Ghee & Tadka", current: 500, min: 200, usage: 30, restock: 500, unit: "ml", barcode: "" },
+            { id: 9, name: "Basmati Rice", category: "Rice & Poha", current: 5000, min: 1000, usage: 400, restock: 5000, unit: "g", barcode: "" },
+            { id: 10, name: "Poha (Flattened Rice)", category: "Rice & Poha", current: 1000, min: 300, usage: 200, restock: 1000, unit: "g", barcode: "" },
+            { id: 11, name: "Milk", category: "Dairy & Cold", current: 1000, min: 500, usage: 250, restock: 1000, unit: "ml", barcode: "" },
+            { id: 12, name: "Tea Leaves (Chai Patti)", category: "Other Essentials", current: 500, min: 100, usage: 20, restock: 500, unit: "g", barcode: "" },
+            { id: 13, name: "Sugar", category: "Other Essentials", current: 1000, min: 300, usage: 50, restock: 1000, unit: "g", barcode: "" }
+        ];
+
+        // Helper Functions
+        const formatQty = (val, unit) => {
+            const conv = UNIT_CONVERSIONS[unit];
+            const lowerUnit = unit.toLowerCase();
+            if (conv && val >= conv.threshold) {
+                const converted = val * conv.ratio;
+                return `${Number.isInteger(converted) ? converted : converted.toFixed(1)}${conv.target.toLowerCase()}`;
+            }
+            return `${val}${lowerUnit}`;
+        };
+
+        const App = () => {
+            // State
+            const [view, setView] = useState('pantry'); 
+            const [activeCategory, setActiveCategory] = useState('All');
+            const [searchQuery, setSearchQuery] = useState('');
+            const [scannedCode, setScannedCode] = useState(null);
+            const [editingItem, setEditingItem] = useState(null);
+            const scannerRef = useRef(null);
+
+            // Data State with LocalStorage
+            const [items, setItems] = useState(() => {
+                const saved = localStorage.getItem('pantry-pro-v2-items');
+                let manualItems = saved ? JSON.parse(saved) : [];
+                
+                // DATA MIGRATION: Ensure all existing units are lowercase
+                manualItems = manualItems.map(item => ({
+                    ...item,
+                    unit: item.unit ? item.unit.toLowerCase() : 'g'
+                }));
+
+                // Merge logic: manual items win if names match
+                const manualNames = new Set(manualItems.map(i => i.name.toLowerCase()));
+                const filteredDefaults = DEFAULT_ITEMS.filter(i => !manualNames.has(i.name.toLowerCase()));
+                
+                return [...manualItems, ...filteredDefaults];
+            });
+
+            const [history, setHistory] = useState(() => {
+                const saved = localStorage.getItem('pantry-pro-v2-history');
+                return saved ? JSON.parse(saved) : [];
+            });
+
+            const [categories, setCategories] = useState(() => {
+                const saved = localStorage.getItem('pantry-pro-v2-categories');
+                return saved ? JSON.parse(saved) : INITIAL_CATEGORIES;
+            });
+
+            // Persistence Effects
+            useEffect(() => localStorage.setItem('pantry-pro-v2-items', JSON.stringify(items)), [items]);
+            useEffect(() => localStorage.setItem('pantry-pro-v2-history', JSON.stringify(history)), [history]);
+            useEffect(() => localStorage.setItem('pantry-pro-v2-categories', JSON.stringify(categories)), [categories]);
+
+            // Memoized Calculations
+            const filteredItems = useMemo(() => {
+                return items.filter(item => {
+                    const matchesCategory = activeCategory === 'All' || item.category === activeCategory;
+                    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+                    return matchesCategory && matchesSearch;
+                });
+            }, [items, activeCategory, searchQuery]);
+
+            const groceryList = useMemo(() => items.filter(i => i.current <= i.min), [items]);
+
+            // Handlers
+            const handleAddItem = useCallback((e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const itemData = {
+                    name: formData.get('name'),
+                    category: formData.get('category'),
+                    barcode: formData.get('barcode'),
+                    current: parseFloat(formData.get('current')),
+                    min: parseFloat(formData.get('min')),
+                    usage: parseFloat(formData.get('usage')),
+                    restock: parseFloat(formData.get('restock')),
+                    unit: formData.get('unit')
+                };
+
+                if (editingItem) {
+                    setItems(prev => prev.map(i => i.id === editingItem.id ? { ...itemData, id: i.id } : i));
+                    setEditingItem(null);
+                } else {
+                    setItems(prev => [...prev, { ...itemData, id: Date.now() }]);
+                }
+                
+                setView('pantry');
+                setScannedCode(null);
+            }, [editingItem, items]);
+
+            const updateQty = useCallback((id, delta) => {
+                setItems(prev => prev.map(i => i.id === id ? { ...i, current: Math.max(0, i.current + delta) } : i));
+            }, []);
+
+            // Downloads a JSON file that the Home Inventory mobile app can restore from.
+            const exportData = useCallback(() => {
+                const payload = {
+                    app: 'home-inventory',
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    categories,
+                    locations: [],
+                    items: items.map(i => ({
+                        name: i.name,
+                        category: i.category,
+                        location: '',
+                        type: 'consumable',
+                        current: i.current,
+                        min: i.min,
+                        usage: i.usage,
+                        restock: i.restock,
+                        unit: i.unit,
+                        barcode: i.barcode || '',
+                        expiry: '',
+                        photoUri: '',
+                        notes: ''
+                    }))
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `home-inventory-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }, [items, categories]);
+
+            const archiveGroceryList = useCallback(() => {
+                if (groceryList.length === 0) return;
+                
+                const newHistoryEntry = {
+                    id: Date.now(),
+                    date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }),
+                    items: groceryList.map(i => ({ name: i.name, category: i.category, qty: i.restock, unit: i.unit }))
+                };
+                
+                setItems(prev => prev.map(i => i.current <= i.min ? { ...i, current: i.current + i.restock } : i));
+                setHistory(prev => [newHistoryEntry, ...prev]);
+                alert("Restocked and archived!");
+            }, [groceryList]);
+
+            const handleScanResult = useCallback((decodedText) => {
+                const item = items.find(i => i.barcode === decodedText);
+                if (item) {
+                    updateQty(item.id, -item.usage);
+                    alert(`Used ${formatQty(item.usage, item.unit)} of ${item.name}`);
+                    setView('pantry');
+                } else {
+                    setScannedCode(decodedText);
+                    setView('add');
+                }
+                stopScanner();
+            }, [items, updateQty]);
+
+            const startScanner = () => {
+                setView('scan');
+                setTimeout(() => {
+                    const scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+                    scanner.render(handleScanResult);
+                    scannerRef.current = scanner;
+                }, 100);
+            };
+
+            const stopScanner = () => {
+                if (scannerRef.current) {
+                    scannerRef.current.clear().catch(e => console.log(e));
+                    scannerRef.current = null;
+                }
+            };
+
+            return (
+                <div className="max-w-md mx-auto min-h-screen relative flex flex-col">
+                    {/* Header */}
+                    <header className="p-6 sticky top-0 z-20 glass border-b border-slate-100 flex justify-between items-center shrink-0">
+                        <div>
+                            <h1 className="text-2xl font-black text-slate-800 tracking-tight">
+                                {view === 'pantry' && 'My Pantry'}
+                                {view === 'scan' && 'Scanner'}
+                                {view === 'grocery' && 'Refill List'}
+                                {view === 'history' && 'Logs'}
+                                {view === 'add' && (editingItem ? 'Edit Item' : 'New Item')}
+                            </h1>
+                            {view === 'pantry' && <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{items.length} Items Total</p>}
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {view === 'pantry' && (
+                                <button
+                                    onClick={exportData}
+                                    title="Export your data for the mobile app"
+                                    className="w-10 h-10 rounded-full flex items-center justify-center bg-slate-100 text-slate-500 hover:text-orange-500 transition-colors"
+                                >
+                                    <i className="fas fa-download"></i>
+                                </button>
+                            )}
+                            <button
+                                onClick={() => { stopScanner(); setEditingItem(null); setView(view === 'add' ? 'pantry' : 'add'); }}
+                                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${view === 'add' ? 'bg-slate-100 text-slate-400' : 'bg-orange-500 text-white shadow-lg shadow-orange-200'}`}
+                            >
+                                <i className={`fas ${view === 'add' ? 'fa-times' : 'fa-plus'}`}></i>
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* Search Bar - only in pantry */}
+                    {view === 'pantry' && items.length > 0 && (
+                        <div className="px-4 pt-4 shrink-0">
+                            <div className="relative">
+                                <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 text-sm"></i>
+                                <input 
+                                    type="text" 
+                                    placeholder="Search your jars..." 
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="w-full pl-10 pr-4 py-3 bg-white border border-slate-100 rounded-2xl text-sm focus:ring-2 focus:ring-orange-500 transition-all shadow-sm outline-none"
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    <main className="p-4 flex-1 overflow-y-auto no-scrollbar">
+                        {view === 'pantry' && (
+                            <div className="space-y-6">
+                                {/* Categories */}
+                                <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar scroll-smooth">
+                                    {['All', ...categories].map(cat => (
+                                        <button 
+                                            key={cat}
+                                            onClick={() => setActiveCategory(cat)}
+                                            className={`whitespace-nowrap px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all duration-300 ${activeCategory === cat ? 'bg-slate-800 text-white shadow-md' : 'bg-white text-slate-400 border border-slate-100 hover:bg-slate-50'}`}
+                                        >
+                                            {cat}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Item List */}
+                                <div className="space-y-4">
+                                    {filteredItems.length === 0 ? (
+                                        <div className="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-slate-100">
+                                            <i className="fas fa-box-open text-5xl mb-4 text-slate-100"></i>
+                                            <p className="text-slate-400 font-medium">Nothing found here.</p>
+                                        </div>
+                                    ) : (
+                                        filteredItems.map(item => (
+                                            <div key={item.id} className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 group relative">
+                                                <div className="flex justify-between items-start mb-3">
+                                                    <div>
+                                                        <div className="text-[9px] font-black text-orange-500 uppercase tracking-[0.15em] mb-1 opacity-70">{item.category}</div>
+                                                        <h3 className="text-lg font-bold text-slate-800 leading-tight">{item.name}</h3>
+                                                        <p className="text-[10px] font-bold text-slate-300 mt-0.5"><i className="fas fa-barcode mr-1"></i>{item.barcode || 'NO TAG'}</p>
+                                                    </div>
+                                                    <div className="text-right">
+                                                        <div className={`text-2xl font-black tracking-tighter ${item.current <= item.min ? 'text-red-500' : 'text-slate-800'}`}>
+                                                            {formatQty(item.current, item.unit)}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                {/* Progress Bar */}
+                                                <div className="w-full bg-slate-100 h-2 rounded-full mb-5 overflow-hidden">
+                                                    <div className={`h-full rounded-full transition-all duration-700 ease-out ${item.current <= item.min ? 'bg-red-500' : 'bg-orange-400'}`}
+                                                         style={{ width: `${Math.min(100, (item.current / (item.min * 3)) * 100)}%` }}></div>
+                                                </div>
+
+                                                <div className="flex gap-3">
+                                                    <button onClick={() => updateQty(item.id, -item.usage)} className="flex-[2] bg-slate-800 text-white py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest active:scale-95 transition-all shadow-md shadow-slate-200">
+                                                        USE {formatQty(item.usage, item.unit)}
+                                                    </button>
+                                                    <button onClick={() => updateQty(item.id, item.restock)} className="flex-1 bg-orange-50 text-orange-600 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest active:scale-95 transition-all">
+                                                        +{formatQty(item.restock, item.unit)}
+                                                    </button>
+                                                    <div className="flex gap-1">
+                                                        <button onClick={() => {setEditingItem(item); setView('add');}} className="w-10 bg-slate-50 text-slate-400 hover:text-orange-500 rounded-xl transition-colors">
+                                                            <i className="fas fa-pen text-[10px]"></i>
+                                                        </button>
+                                                        <button onClick={() => {if(confirm('Delete?')) setItems(prev => prev.filter(i => i.id !== item.id))}} className="w-10 bg-slate-50 text-slate-400 hover:text-red-500 rounded-xl transition-colors">
+                                                            <i className="fas fa-trash text-[10px]"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'scan' && (
+                            <div className="space-y-6 animate-pulse">
+                                <div id="reader" className="bg-black shadow-2xl"></div>
+                                <div className="text-center space-y-2">
+                                    <h4 className="font-bold text-slate-800">Scan Kitchen Tag</h4>
+                                    <p className="text-xs text-slate-400 px-10 leading-relaxed italic">
+                                        Align the barcode or QR code within the frame to instantly update your stock.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
+                        {view === 'add' && (
+                            <form onSubmit={handleAddItem} className="space-y-5 bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100">
+                                <div className="space-y-4">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="col-span-2">
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Item Name</label>
+                                            <input name="name" defaultValue={editingItem?.name} required className="w-full mt-1.5 p-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-orange-500 outline-none font-bold" placeholder="e.g. Red Lentils" />
+                                        </div>
+                                        <div className="col-span-2">
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Category</label>
+                                            <select name="category" defaultValue={editingItem?.category || categories[0]} className="w-full mt-1.5 p-4 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-orange-500 outline-none font-bold appearance-none">
+                                                {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Stock</label>
+                                            <input name="current" type="number" step="0.1" defaultValue={editingItem?.current} required className="w-full mt-1.5 p-4 bg-slate-50 rounded-2xl border-none outline-none font-bold" placeholder="1000" />
+                                        </div>
+                                        <div>
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Unit</label>
+                                            <input name="unit" defaultValue={editingItem?.unit || 'g'} required className="w-full mt-1.5 p-4 bg-slate-50 rounded-2xl border-none outline-none font-bold text-orange-500" placeholder="g, ml, pcs" />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-50">
+                                        <div>
+                                            <label className="text-[10px] font-black text-orange-400 uppercase tracking-widest ml-1">One Portion</label>
+                                            <input name="usage" type="number" step="0.1" defaultValue={editingItem?.usage} required className="w-full mt-1.5 p-4 bg-orange-50 text-orange-600 rounded-2xl border-none outline-none font-bold" placeholder="100" />
+                                        </div>
+                                        <div>
+                                            <label className="text-[10px] font-black text-orange-400 uppercase tracking-widest ml-1">Refill Qty</label>
+                                            <input name="restock" type="number" step="0.1" defaultValue={editingItem?.restock} required className="w-full mt-1.5 p-4 bg-orange-50 text-orange-600 rounded-2xl border-none outline-none font-bold" placeholder="500" />
+                                        </div>
+                                    </div>
+                                    <div className="pt-2">
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Scan Tag (Optional)</label>
+                                        <input name="barcode" defaultValue={editingItem?.barcode || scannedCode || ''} className="w-full mt-1.5 p-4 bg-slate-50 rounded-2xl border-none outline-none font-mono text-xs" placeholder="Click to type or use scanner" />
+                                    </div>
+                                </div>
+                                <button type="submit" className="w-full bg-slate-800 text-white p-5 rounded-2xl font-black uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-4">
+                                    {editingItem ? 'Confirm Changes' : 'Add to Shelf'}
+                                </button>
+                            </form>
+                        )}
+
+                        {view === 'grocery' && (
+                            <div className="space-y-6">
+                                <div className="flex justify-between items-center px-2">
+                                    <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em]">Restock Needed</h4>
+                                    {groceryList.length > 0 && (
+                                        <button onClick={archiveGroceryList} className="text-[10px] font-black text-orange-500 uppercase bg-orange-50 px-4 py-2 rounded-full shadow-sm">
+                                            Restock All
+                                        </button>
+                                    )}
+                                </div>
+                                {groceryList.length === 0 ? (
+                                    <div className="text-center py-24 bg-white rounded-3xl border border-slate-100">
+                                        <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                            <i className="fas fa-check text-green-500 text-xl"></i>
+                                        </div>
+                                        <p className="text-slate-500 font-bold">Kitchen is fully stocked!</p>
+                                    </div>
+                                ) : (
+                                    <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden divide-y divide-slate-50">
+                                        {groceryList.map(item => (
+                                            <div key={item.id} className="p-5 flex justify-between items-center bg-white hover:bg-slate-50 transition-colors">
+                                                <div>
+                                                    <div className="text-[8px] font-black text-orange-400 uppercase tracking-widest mb-1">{item.category}</div>
+                                                    <h3 className="font-bold text-slate-800">{item.name}</h3>
+                                                    <p className="text-[11px] text-red-500 font-black mt-0.5">LOW: {formatQty(item.current, item.unit)}</p>
+                                                </div>
+                                                <button onClick={() => updateQty(item.id, item.restock)} className="bg-slate-800 text-white px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider shadow-md active:scale-90 transition-transform">
+                                                    +{formatQty(item.restock, item.unit)}
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {view === 'history' && (
+                            <div className="space-y-6">
+                                <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] px-2">Restock Logs</h4>
+                                {history.length === 0 ? (
+                                    <div className="text-center py-24 opacity-30 italic">No logs recorded.</div>
+                                ) : (
+                                    history.map(entry => (
+                                        <div key={entry.id} className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 relative overflow-hidden">
+                                            <div className="absolute top-0 right-0 w-24 h-24 bg-slate-50 rounded-full -mr-12 -mt-12 -z-0 opacity-50"></div>
+                                            <div className="relative z-10">
+                                                <div className="flex justify-between items-center mb-4">
+                                                    <span className="font-black text-slate-800 text-sm tracking-tight uppercase">{entry.date}</span>
+                                                    <span className="text-[9px] bg-slate-800 text-white px-2 py-1 rounded-md font-black uppercase tracking-widest">{entry.items.length} Jars</span>
+                                                </div>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {entry.items.map((i, idx) => (
+                                                        <span key={idx} className="text-[10px] bg-orange-50 text-orange-600 px-3 py-1.5 rounded-xl font-bold border border-orange-100 flex items-center">
+                                                            <span className="w-1.5 h-1.5 bg-orange-300 rounded-full mr-2"></span>
+                                                            {i.name} (+{formatQty(i.qty, i.unit)})
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                                {history.length > 0 && (
+                                    <button onClick={() => { if(confirm('Clear all logs?')) setHistory([]); }} className="w-full py-6 text-slate-300 text-[10px] font-black uppercase tracking-[0.3em]">
+                                        Clear History
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Navbar */}
+                    <nav className="fixed bottom-0 left-0 right-0 glass border-t border-slate-100 px-6 py-4 flex justify-around items-end z-30 max-w-md mx-auto rounded-t-[2.5rem] shadow-2xl">
+                        <button onClick={() => { stopScanner(); setView('pantry'); }} className={`flex flex-col items-center transition-all ${view === 'pantry' ? 'text-orange-500 translate-y-[-4px]' : 'text-slate-300'}`}>
+                            <i className="fas fa-th-large text-lg"></i>
+                            <span className="text-[9px] mt-1.5 font-black tracking-widest">SHELF</span>
+                        </button>
+                        
+                        <div className="relative -top-4">
+                            <button onClick={startScanner} className="bg-orange-500 text-white w-16 h-16 rounded-full flex items-center justify-center shadow-2xl shadow-orange-200 border-[6px] border-slate-50 active:scale-90 transition-all hover:rotate-12">
+                                <i className="fas fa-qrcode text-2xl"></i>
+                            </button>
+                        </div>
+
+                        <button onClick={() => { stopScanner(); setView('grocery'); }} className={`flex flex-col items-center transition-all ${view === 'grocery' || view === 'history' ? 'text-orange-500 translate-y-[-4px]' : 'text-slate-300'}`}>
+                            <div className="relative" onClick={(e) => {
+                                if (view === 'grocery') {
+                                    e.stopPropagation();
+                                    setView('history');
+                                }
+                            }}>
+                                <i className={`fas ${view === 'history' ? 'fa-list-ul' : 'fa-shopping-basket'} text-lg`}></i>
+                                {groceryList.length > 0 && <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[8px] w-4 h-4 rounded-full flex items-center justify-center border-2 border-slate-50 font-black">{groceryList.length}</span>}
+                            </div>
+                            <span className="text-[9px] mt-1.5 font-black tracking-widest uppercase">{view === 'history' ? 'LOGS' : 'REFILL'}</span>
+                        </button>
+                    </nav>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

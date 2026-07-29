@@ -1,0 +1,395 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
+  StyleSheet, Text, TextInput, View,
+} from 'react-native';
+import { useInventory } from '../state/InventoryContext';
+import { DEFAULT_UNITS, emptyDraft, type Item, type ItemDraft, type ItemType } from '../types';
+import { theme } from '../theme';
+
+interface Props {
+  visible: boolean;
+  /** The item being edited, or null when adding a new one. */
+  item: Item | null;
+  /** Prefills the barcode when arriving from an unrecognised scan. */
+  prefillBarcode?: string;
+  onClose: () => void;
+}
+
+export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
+  const { categories, locations, addItem, editItem, removeItem } = useInventory();
+  const [draft, setDraft] = useState<ItemDraft>(emptyDraft());
+  const [saving, setSaving] = useState(false);
+
+  // Reset the form each time it opens so a previous edit never leaks through.
+  useEffect(() => {
+    if (!visible) return;
+    if (item) {
+      const { id, createdAt, updatedAt, ...rest } = item;
+      setDraft(rest);
+    } else {
+      setDraft({ ...emptyDraft(), barcode: prefillBarcode ?? '' });
+    }
+  }, [visible, item, prefillBarcode]);
+
+  const set = <K extends keyof ItemDraft>(key: K, value: ItemDraft[K]) =>
+    setDraft((d) => ({ ...d, [key]: value }));
+
+  const setType = (type: ItemType) =>
+    setDraft((d) => ({
+      ...d,
+      type,
+      unit: type === 'durable' ? 'pcs' : d.unit === 'pcs' ? 'g' : d.unit,
+      // Durables are counted, so a one-tap "use" of 1 is the sensible default.
+      usage: type === 'durable' ? 1 : d.usage,
+      expiry: type === 'durable' ? '' : d.expiry,
+    }));
+
+  const save = async () => {
+    if (!draft.name.trim()) {
+      Alert.alert('Name required', 'Give the item a name before saving.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const clean: ItemDraft = { ...draft, name: draft.name.trim() };
+      if (item) await editItem(item.id, clean);
+      else await addItem(clean);
+      onClose();
+    } catch (e) {
+      Alert.alert('Could not save', String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmDelete = () => {
+    if (!item) return;
+    Alert.alert('Delete item', `Remove "${item.name}" from your inventory?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          await removeItem(item.id);
+          onClose();
+        },
+      },
+    ]);
+  };
+
+  const isConsumable = draft.type === 'consumable';
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={s.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={s.header}>
+          <Pressable onPress={onClose} hitSlop={12}>
+            <Text style={s.headerAction}>Cancel</Text>
+          </Pressable>
+          <Text style={s.headerTitle}>{item ? 'Edit item' : 'New item'}</Text>
+          <Pressable onPress={save} hitSlop={12} disabled={saving}>
+            <Text style={[s.headerAction, s.headerSave, saving && s.disabled]}>Save</Text>
+          </Pressable>
+        </View>
+
+        <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+          <Segmented
+            options={[
+              { value: 'consumable', label: 'Consumable' },
+              { value: 'durable', label: 'Durable' },
+            ]}
+            value={draft.type}
+            onChange={(v) => setType(v as ItemType)}
+          />
+          <Text style={s.hint}>
+            {isConsumable
+              ? 'Food, cleaning supplies, toiletries — anything you use up over time.'
+              : 'Tools, cables, spares — things you own and need to find again.'}
+          </Text>
+
+          <Field label="Name">
+            <TextInput
+              style={s.input}
+              value={draft.name}
+              onChangeText={(v) => set('name', v)}
+              placeholder="e.g. Basmati Rice"
+              placeholderTextColor={theme.color.textMuted}
+            />
+          </Field>
+
+          <Field label="Category">
+            <ChipPicker
+              options={categories}
+              value={draft.category}
+              onChange={(v) => set('category', v)}
+            />
+          </Field>
+
+          <Field label="Location">
+            <ChipPicker
+              options={locations}
+              value={draft.location}
+              onChange={(v) => set('location', v)}
+            />
+          </Field>
+
+          <View style={s.row}>
+            <Field label={isConsumable ? 'Current amount' : 'Quantity'} style={s.flex}>
+              <NumberInput value={draft.current} onChange={(v) => set('current', v)} />
+            </Field>
+            <Field label="Unit" style={s.flex}>
+              <ChipPicker
+                options={[...DEFAULT_UNITS]}
+                value={draft.unit}
+                onChange={(v) => set('unit', v)}
+                allowCustom={false}
+              />
+            </Field>
+          </View>
+
+          <View style={s.row}>
+            <Field label="Low-stock alert at" style={s.flex}>
+              <NumberInput value={draft.min} onChange={(v) => set('min', v)} />
+            </Field>
+            <Field label={isConsumable ? 'Usage portion' : 'Take out'} style={s.flex}>
+              <NumberInput value={draft.usage} onChange={(v) => set('usage', v)} />
+            </Field>
+          </View>
+
+          <Field label="Restock amount">
+            <NumberInput value={draft.restock} onChange={(v) => set('restock', v)} />
+          </Field>
+
+          {isConsumable && (
+            <Field label="Expiry date (optional)">
+              <TextInput
+                style={s.input}
+                value={draft.expiry}
+                onChangeText={(v) => set('expiry', v)}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={theme.color.textMuted}
+                keyboardType="numbers-and-punctuation"
+              />
+            </Field>
+          )}
+
+          <Field label="Barcode / QR code">
+            <TextInput
+              style={s.input}
+              value={draft.barcode}
+              onChangeText={(v) => set('barcode', v)}
+              placeholder="Scan to fill automatically"
+              placeholderTextColor={theme.color.textMuted}
+            />
+          </Field>
+
+          <Field label="Notes">
+            <TextInput
+              style={[s.input, s.multiline]}
+              value={draft.notes}
+              onChangeText={(v) => set('notes', v)}
+              placeholder="Anything worth remembering"
+              placeholderTextColor={theme.color.textMuted}
+              multiline
+            />
+          </Field>
+
+          {item && (
+            <Pressable style={s.deleteBtn} onPress={confirmDelete}>
+              <Text style={s.deleteText}>Delete item</Text>
+            </Pressable>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+function Field({
+  label, children, style,
+}: { label: string; children: React.ReactNode; style?: object }) {
+  return (
+    <View style={[s.field, style]}>
+      <Text style={s.label}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** Numeric input that tolerates an empty box mid-typing instead of snapping to 0. */
+function NumberInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  return (
+    <TextInput
+      style={s.input}
+      value={text}
+      keyboardType="numeric"
+      onChangeText={(t) => {
+        setText(t);
+        const n = parseFloat(t);
+        onChange(Number.isFinite(n) ? n : 0);
+      }}
+      placeholderTextColor={theme.color.textMuted}
+    />
+  );
+}
+
+function Segmented({
+  options, value, onChange,
+}: {
+  options: Array<{ value: string; label: string }>;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <View style={s.segmented}>
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            style={[s.segment, active && s.segmentActive]}
+            onPress={() => onChange(o.value)}
+          >
+            <Text style={[s.segmentText, active && s.segmentTextActive]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Horizontal chips with an inline "add your own" box. */
+function ChipPicker({
+  options, value, onChange, allowCustom = true,
+}: {
+  options: readonly string[];
+  value: string;
+  onChange: (v: string) => void;
+  allowCustom?: boolean;
+}) {
+  const [custom, setCustom] = useState('');
+  const known = options.includes(value) || !value;
+  return (
+    <View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {options.map((o) => (
+          <Pressable
+            key={o}
+            style={[s.chip, o === value && s.chipActive]}
+            onPress={() => onChange(o)}
+          >
+            <Text style={[s.chipText, o === value && s.chipTextActive]}>{o}</Text>
+          </Pressable>
+        ))}
+        {!known && (
+          <View style={[s.chip, s.chipActive]}>
+            <Text style={[s.chipText, s.chipTextActive]}>{value}</Text>
+          </View>
+        )}
+      </ScrollView>
+      {allowCustom && (
+        <TextInput
+          style={[s.input, s.customInput]}
+          value={custom}
+          onChangeText={setCustom}
+          onSubmitEditing={() => {
+            const v = custom.trim();
+            if (v) onChange(v);
+            setCustom('');
+          }}
+          placeholder="or type a new one"
+          placeholderTextColor={theme.color.textMuted}
+          returnKeyType="done"
+        />
+      )}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: theme.color.bg },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.space(4),
+    paddingTop: theme.space(14),
+    paddingBottom: theme.space(3),
+    backgroundColor: theme.color.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.color.border,
+  },
+  headerTitle: { fontSize: 17, fontWeight: '600', color: theme.color.text },
+  headerAction: { fontSize: 16, color: theme.color.textMuted },
+  headerSave: { color: theme.color.accent, fontWeight: '600' },
+  disabled: { opacity: 0.4 },
+  body: { padding: theme.space(4), paddingBottom: theme.space(16) },
+  field: { marginBottom: theme.space(4) },
+  row: { flexDirection: 'row', gap: theme.space(3) },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: theme.color.textMuted,
+    marginBottom: theme.space(1.5),
+  },
+  hint: {
+    fontSize: 13,
+    color: theme.color.textMuted,
+    marginBottom: theme.space(4),
+    lineHeight: 18,
+  },
+  input: {
+    backgroundColor: theme.color.surface,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.space(3.5),
+    paddingVertical: theme.space(3),
+    fontSize: 16,
+    color: theme.color.text,
+  },
+  multiline: { minHeight: 80, textAlignVertical: 'top' },
+  customInput: { marginTop: theme.space(2), fontSize: 14 },
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: theme.color.border,
+    borderRadius: theme.radius.md,
+    padding: 3,
+    marginBottom: theme.space(2),
+  },
+  segment: {
+    flex: 1,
+    paddingVertical: theme.space(2.5),
+    alignItems: 'center',
+    borderRadius: theme.radius.sm,
+  },
+  segmentActive: { backgroundColor: theme.color.surface },
+  segmentText: { fontSize: 15, fontWeight: '500', color: theme.color.textMuted },
+  segmentTextActive: { color: theme.color.text, fontWeight: '600' },
+  chip: {
+    paddingHorizontal: theme.space(3.5),
+    paddingVertical: theme.space(2),
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.color.surface,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+    marginRight: theme.space(2),
+  },
+  chipActive: { backgroundColor: theme.color.accentSoft, borderColor: theme.color.accent },
+  chipText: { fontSize: 14, color: theme.color.textMuted },
+  chipTextActive: { color: theme.color.accent, fontWeight: '600' },
+  deleteBtn: {
+    marginTop: theme.space(6),
+    paddingVertical: theme.space(3.5),
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.color.dangerSoft,
+    alignItems: 'center',
+  },
+  deleteText: { color: theme.color.danger, fontWeight: '600', fontSize: 15 },
+});

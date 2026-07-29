@@ -1,0 +1,398 @@
+import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import { useIsFocused } from '@react-navigation/native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  FlatList, Modal, Pressable, StyleSheet, Text, TextInput, Vibration, View,
+} from 'react-native';
+import { ItemForm } from '../components/ItemForm';
+import { useInventory } from '../state/InventoryContext';
+import { formatQty, theme } from '../theme';
+import type { Item } from '../types';
+
+/** What the sheet at the bottom is currently showing. */
+type Outcome =
+  | { kind: 'idle' }
+  | { kind: 'used'; item: Item; delta: number }
+  | { kind: 'found'; item: Item }
+  | { kind: 'unknown'; code: string };
+
+const BARCODE_TYPES = [
+  'qr', 'ean13', 'ean8', 'upc_a', 'upc_e',
+  'code39', 'code93', 'code128', 'itf14', 'codabar', 'pdf417', 'datamatrix',
+] as const;
+
+/** How long a success sheet stays up before the camera re-arms itself. */
+const AUTO_RESUME_MS = 3500;
+
+export function ScanScreen() {
+  const { adjust, findByBarcode } = useInventory();
+  const [permission, requestPermission] = useCameraPermissions();
+  const isFocused = useIsFocused();
+
+  const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' });
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // The camera fires this many times a second while a code is in frame, so the
+  // sheet being open is what gates further scans.
+  const armed = outcome.kind === 'idle' && !linkOpen && !formOpen;
+
+  const clearTimer = () => {
+    if (resumeTimer.current) {
+      clearTimeout(resumeTimer.current);
+      resumeTimer.current = null;
+    }
+  };
+
+  const resume = useCallback(() => {
+    clearTimer();
+    setOutcome({ kind: 'idle' });
+  }, []);
+
+  useEffect(() => clearTimer, []);
+
+  // Leaving the tab mid-result should not leave a stale sheet waiting.
+  useEffect(() => {
+    if (!isFocused) resume();
+  }, [isFocused, resume]);
+
+  const onScanned = useCallback(
+    async ({ data }: BarcodeScanningResult) => {
+      if (!armed || !data) return;
+      Vibration.vibrate(40);
+
+      const item = await findByBarcode(data);
+      if (!item) {
+        setOutcome({ kind: 'unknown', code: data });
+        return;
+      }
+
+      if (item.type === 'consumable') {
+        const delta = item.usage || 1;
+        await adjust(item.id, -delta);
+        setOutcome({ kind: 'used', item, delta });
+        resumeTimer.current = setTimeout(resume, AUTO_RESUME_MS);
+      } else {
+        // Durables are usually scanned to answer "where is this?", not to use up.
+        setOutcome({ kind: 'found', item });
+      }
+    },
+    [armed, adjust, findByBarcode, resume],
+  );
+
+  if (!permission) {
+    return <Centered title="Starting camera…" />;
+  }
+
+  if (!permission.granted) {
+    return (
+      <Centered
+        title="Camera access needed"
+        detail="The scanner reads barcodes on packets and QR codes you stick on your own jars."
+        action={{ label: 'Allow camera', onPress: requestPermission }}
+      />
+    );
+  }
+
+  return (
+    <View style={s.screen}>
+      {isFocused && (
+        <CameraView
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          barcodeScannerSettings={{ barcodeTypes: [...BARCODE_TYPES] }}
+          onBarcodeScanned={armed ? onScanned : undefined}
+        />
+      )}
+
+      <View style={s.overlay} pointerEvents="box-none">
+        <View style={s.reticle} />
+        <Text style={s.hint}>
+          {armed ? 'Point at a barcode or QR code' : ' '}
+        </Text>
+      </View>
+
+      {outcome.kind !== 'idle' && (
+        <View style={s.sheet}>
+          {outcome.kind === 'used' && (
+            <>
+              <Text style={s.sheetTitle}>{outcome.item.name}</Text>
+              <Text style={s.sheetBody}>
+                Used {formatQty(outcome.delta, outcome.item.unit)} ·{' '}
+                {formatQty(Math.max(0, outcome.item.current - outcome.delta), outcome.item.unit)} left
+              </Text>
+              <View style={s.sheetRow}>
+                <Pressable
+                  style={[s.btn, s.btnGhost]}
+                  onPress={async () => {
+                    await adjust(outcome.item.id, outcome.delta);
+                    resume();
+                  }}
+                >
+                  <Text style={s.btnGhostText}>Undo</Text>
+                </Pressable>
+                <Pressable style={[s.btn, s.btnPrimary]} onPress={resume}>
+                  <Text style={s.btnPrimaryText}>Scan next</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+
+          {outcome.kind === 'found' && (
+            <>
+              <Text style={s.sheetTitle}>{outcome.item.name}</Text>
+              <Text style={s.sheetBody}>
+                {outcome.item.location || 'No location set'} ·{' '}
+                {formatQty(outcome.item.current, outcome.item.unit)} in stock
+              </Text>
+              <View style={s.sheetRow}>
+                <Pressable style={[s.btn, s.btnGhost]} onPress={resume}>
+                  <Text style={s.btnGhostText}>Done</Text>
+                </Pressable>
+                <Pressable
+                  style={[s.btn, s.btnPrimary]}
+                  onPress={async () => {
+                    await adjust(outcome.item.id, -(outcome.item.usage || 1));
+                    resume();
+                  }}
+                >
+                  <Text style={s.btnPrimaryText}>Take {outcome.item.usage || 1}</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+
+          {outcome.kind === 'unknown' && (
+            <>
+              <Text style={s.sheetTitle}>Code not recognised</Text>
+              <Text style={s.sheetBody} numberOfLines={1}>
+                {outcome.code}
+              </Text>
+              <View style={s.sheetRow}>
+                <Pressable style={[s.btn, s.btnGhost]} onPress={() => setLinkOpen(true)}>
+                  <Text style={s.btnGhostText}>Link to existing</Text>
+                </Pressable>
+                <Pressable style={[s.btn, s.btnPrimary]} onPress={() => setFormOpen(true)}>
+                  <Text style={s.btnPrimaryText}>Add as new</Text>
+                </Pressable>
+              </View>
+              <Pressable style={s.dismiss} onPress={resume}>
+                <Text style={s.dismissText}>Cancel</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      )}
+
+      <LinkPicker
+        visible={linkOpen}
+        code={outcome.kind === 'unknown' ? outcome.code : ''}
+        onClose={(linked) => {
+          setLinkOpen(false);
+          if (linked) resume();
+        }}
+      />
+
+      <ItemForm
+        visible={formOpen}
+        item={null}
+        prefillBarcode={outcome.kind === 'unknown' ? outcome.code : ''}
+        onClose={() => {
+          setFormOpen(false);
+          resume();
+        }}
+      />
+    </View>
+  );
+}
+
+/** Pick an existing item to attach the freshly scanned code to. */
+function LinkPicker({
+  visible, code, onClose,
+}: {
+  visible: boolean;
+  code: string;
+  onClose: (linked: boolean) => void;
+}) {
+  const { items, linkBarcode } = useInventory();
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (visible) setQuery('');
+  }, [visible]);
+
+  const q = query.trim().toLowerCase();
+  const shown = q ? items.filter((i) => i.name.toLowerCase().includes(q)) : items;
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={() => onClose(false)}>
+      <View style={s.modal}>
+        <View style={s.modalHeader}>
+          <Pressable onPress={() => onClose(false)} hitSlop={12}>
+            <Text style={s.modalCancel}>Cancel</Text>
+          </Pressable>
+          <Text style={s.modalTitle}>Link code to…</Text>
+          <View style={s.modalSpacer} />
+        </View>
+
+        <TextInput
+          style={s.modalSearch}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search your items"
+          placeholderTextColor={theme.color.textMuted}
+          autoFocus
+        />
+
+        <FlatList
+          data={shown}
+          keyExtractor={(i) => String(i.id)}
+          contentContainerStyle={s.modalList}
+          renderItem={({ item }) => (
+            <Pressable
+              style={s.linkRow}
+              onPress={async () => {
+                await linkBarcode(item.id, code);
+                onClose(true);
+              }}
+            >
+              <View style={s.flex}>
+                <Text style={s.linkName}>{item.name}</Text>
+                <Text style={s.linkMeta}>
+                  {[item.category, item.location].filter(Boolean).join(' · ') || 'Uncategorised'}
+                </Text>
+              </View>
+              {!!item.barcode && <Text style={s.linkWarn}>has a code</Text>}
+            </Pressable>
+          )}
+        />
+      </View>
+    </Modal>
+  );
+}
+
+function Centered({
+  title, detail, action,
+}: {
+  title: string;
+  detail?: string;
+  action?: { label: string; onPress: () => void };
+}) {
+  return (
+    <View style={s.centered}>
+      <Text style={s.centeredTitle}>{title}</Text>
+      {!!detail && <Text style={s.centeredText}>{detail}</Text>}
+      {action && (
+        <Pressable style={[s.btn, s.btnPrimary, s.centeredBtn]} onPress={action.onPress}>
+          <Text style={s.btnPrimaryText}>{action.label}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#000' },
+  flex: { flex: 1 },
+  overlay: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  reticle: {
+    width: 240,
+    height: 240,
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.9)',
+    borderRadius: theme.radius.lg,
+    backgroundColor: 'transparent',
+  },
+  hint: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '500',
+    marginTop: theme.space(5),
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowRadius: 6,
+  },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: theme.color.surface,
+    borderTopLeftRadius: theme.radius.lg,
+    borderTopRightRadius: theme.radius.lg,
+    padding: theme.space(5),
+    paddingBottom: theme.space(7),
+  },
+  sheetTitle: { fontSize: 19, fontWeight: '700', color: theme.color.text },
+  sheetBody: { fontSize: 14, color: theme.color.textMuted, marginTop: theme.space(1) },
+  sheetRow: { flexDirection: 'row', gap: theme.space(3), marginTop: theme.space(4) },
+  btn: {
+    flex: 1,
+    paddingVertical: theme.space(3.5),
+    borderRadius: theme.radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnPrimary: { backgroundColor: theme.color.accent },
+  btnPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  btnGhost: { backgroundColor: theme.color.bg, borderWidth: 1, borderColor: theme.color.border },
+  btnGhostText: { color: theme.color.text, fontWeight: '600', fontSize: 15 },
+  dismiss: { alignItems: 'center', marginTop: theme.space(3) },
+  dismissText: { color: theme.color.textMuted, fontSize: 14 },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: theme.space(10),
+    backgroundColor: theme.color.bg,
+  },
+  centeredTitle: { fontSize: 19, fontWeight: '700', color: theme.color.text, textAlign: 'center' },
+  centeredText: {
+    fontSize: 14,
+    color: theme.color.textMuted,
+    textAlign: 'center',
+    marginTop: theme.space(2),
+    lineHeight: 20,
+  },
+  centeredBtn: { flex: 0, marginTop: theme.space(6), paddingHorizontal: theme.space(8) },
+  modal: { flex: 1, backgroundColor: theme.color.bg },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.space(4),
+    paddingTop: theme.space(14),
+    paddingBottom: theme.space(3),
+    backgroundColor: theme.color.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.color.border,
+  },
+  modalTitle: { fontSize: 17, fontWeight: '600', color: theme.color.text },
+  modalCancel: { fontSize: 16, color: theme.color.textMuted },
+  modalSpacer: { width: 50 },
+  modalSearch: {
+    margin: theme.space(4),
+    backgroundColor: theme.color.surface,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.space(3.5),
+    paddingVertical: theme.space(3),
+    fontSize: 15,
+    color: theme.color.text,
+  },
+  modalList: { paddingHorizontal: theme.space(4), paddingBottom: theme.space(10), gap: theme.space(2) },
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space(3),
+    backgroundColor: theme.color.surface,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+    borderRadius: theme.radius.md,
+    padding: theme.space(3.5),
+  },
+  linkName: { fontSize: 15, fontWeight: '600', color: theme.color.text },
+  linkMeta: { fontSize: 13, color: theme.color.textMuted, marginTop: 2 },
+  linkWarn: { fontSize: 12, color: theme.color.warn, fontWeight: '600' },
+});
