@@ -4,12 +4,8 @@ import type { Store } from './store';
 
 const DB_NAME = 'inventory.db';
 
-/**
- * Schema version. Bump this and add a matching block in `migrate()` whenever
- * the shape changes — never edit an old migration, since existing installs
- * have already run it.
- */
-const SCHEMA_VERSION = 2;
+// Schema changes: add a new `if (current < N)` block in migrate() and bump
+// user_version inside it. Never edit an old block — installs have already run it.
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 

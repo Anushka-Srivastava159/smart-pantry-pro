@@ -40,7 +40,18 @@ export function daysUntil(iso: string): number | null {
   return Math.round((target.getTime() - today.getTime()) / 86400000);
 }
 
+/** Units that read better scaled up once they get large. */
+const UNIT_STEPS: Record<string, { at: number; factor: number; to: string }> = {
+  g: { at: 1000, factor: 0.001, to: 'kg' },
+  ml: { at: 1000, factor: 0.001, to: 'l' },
+};
+
+/** Renders "5 kg" rather than "5000 g" — 5000g is hard to read at a glance. */
 export function formatQty(n: number, unit: string): string {
-  const rounded = Math.round(n * 100) / 100;
-  return `${rounded}${unit === 'pcs' ? '' : ''} ${unit}`.trim();
+  const step = UNIT_STEPS[unit];
+  if (step && n >= step.at) {
+    const scaled = n * step.factor;
+    return `${Number.isInteger(scaled) ? scaled : scaled.toFixed(1)} ${step.to}`;
+  }
+  return `${Math.round(n * 100) / 100} ${unit}`;
 }
