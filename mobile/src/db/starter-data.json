@@ -1,0 +1,1064 @@
+{
+  "_readme": "Starter data only - edit freely. Categories, locations and units are added if missing. Items are matched by name and added once per pack version; raise a pack's version number to ship new items to an existing install.",
+  "units": [
+    "g",
+    "kg",
+    "ml",
+    "l",
+    "pcs",
+    "pack"
+  ],
+  "defaultLocation": "Kitchen Pantry",
+  "categoryLocations": {
+    "Dairy & Cold": "Fridge",
+    "Vegetables": "Fridge",
+    "Fruits": "Fridge",
+    "Cleaning Supplies": "Kitchen Cabinet",
+    "Toiletries": "Bathroom",
+    "Medicine": "Bedroom"
+  },
+  "categories": [
+    "Atta & Grains",
+    "Dals & Pulses",
+    "Spices & Masalas",
+    "Oils, Ghee & Tadka",
+    "Rice & Poha",
+    "Dairy & Cold",
+    "Vegetables",
+    "Fruits",
+    "Baked Items",
+    "Snacks",
+    "Dry Fruits & Nuts",
+    "Beverages",
+    "Other Essentials",
+    "Cleaning Supplies",
+    "Toiletries",
+    "Medicine",
+    "Tools & Hardware",
+    "Electronics & Cables",
+    "Stationery"
+  ],
+  "locations": [
+    "Kitchen Pantry",
+    "Kitchen Cabinet",
+    "Fridge",
+    "Freezer",
+    "Bathroom",
+    "Bedroom",
+    "Living Room",
+    "Storage / Loft",
+    "Garage",
+    "Desk"
+  ],
+  "packs": [
+    {
+      "version": 1,
+      "items": [
+        {
+          "name": "Chakki Atta",
+          "category": "Atta & Grains",
+          "current": 5000,
+          "min": 2000,
+          "usage": 500,
+          "restock": 5000,
+          "unit": "g"
+        },
+        {
+          "name": "Toor Dal",
+          "category": "Dals & Pulses",
+          "current": 1000,
+          "min": 500,
+          "usage": 200,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Moong Dal",
+          "category": "Dals & Pulses",
+          "current": 1000,
+          "min": 300,
+          "usage": 200,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Turmeric Powder",
+          "category": "Spices & Masalas",
+          "current": 200,
+          "min": 50,
+          "usage": 10,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Red Chilli Powder",
+          "category": "Spices & Masalas",
+          "current": 200,
+          "min": 50,
+          "usage": 10,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Garam Masala",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 5,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Mustard Oil",
+          "category": "Oils, Ghee & Tadka",
+          "current": 1000,
+          "min": 300,
+          "usage": 50,
+          "restock": 1000,
+          "unit": "ml"
+        },
+        {
+          "name": "Desi Ghee",
+          "category": "Oils, Ghee & Tadka",
+          "current": 500,
+          "min": 200,
+          "usage": 30,
+          "restock": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "Basmati Rice",
+          "category": "Rice & Poha",
+          "current": 5000,
+          "min": 1000,
+          "usage": 400,
+          "restock": 5000,
+          "unit": "g"
+        },
+        {
+          "name": "Poha (Flattened Rice)",
+          "category": "Rice & Poha",
+          "current": 1000,
+          "min": 300,
+          "usage": 200,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Milk",
+          "category": "Dairy & Cold",
+          "current": 1000,
+          "min": 500,
+          "usage": 250,
+          "restock": 1000,
+          "unit": "ml"
+        },
+        {
+          "name": "Tea Leaves (Chai Patti)",
+          "category": "Other Essentials",
+          "current": 500,
+          "min": 100,
+          "usage": 20,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Sugar",
+          "category": "Other Essentials",
+          "current": 1000,
+          "min": 300,
+          "usage": 50,
+          "restock": 1000,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "version": 2,
+      "items": [
+        {
+          "name": "Besan (Gram Flour)",
+          "category": "Atta & Grains",
+          "current": 1000,
+          "min": 250,
+          "usage": 100,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Suji (Rava / Semolina)",
+          "category": "Atta & Grains",
+          "current": 1000,
+          "min": 250,
+          "usage": 100,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Maida",
+          "category": "Atta & Grains",
+          "current": 500,
+          "min": 200,
+          "usage": 100,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Rice Flour",
+          "category": "Atta & Grains",
+          "current": 500,
+          "min": 200,
+          "usage": 100,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Jowar / Bajra Atta",
+          "category": "Atta & Grains",
+          "current": 1000,
+          "min": 300,
+          "usage": 150,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Oats",
+          "category": "Atta & Grains",
+          "current": 500,
+          "min": 150,
+          "usage": 40,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Vermicelli (Seviyan)",
+          "category": "Atta & Grains",
+          "current": 400,
+          "min": 100,
+          "usage": 50,
+          "restock": 400,
+          "unit": "g"
+        },
+        {
+          "name": "Daliya (Broken Wheat)",
+          "category": "Atta & Grains",
+          "current": 500,
+          "min": 150,
+          "usage": 80,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Chana Dal",
+          "category": "Dals & Pulses",
+          "current": 1000,
+          "min": 300,
+          "usage": 100,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Masoor Dal",
+          "category": "Dals & Pulses",
+          "current": 1000,
+          "min": 300,
+          "usage": 100,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Urad Dal",
+          "category": "Dals & Pulses",
+          "current": 1000,
+          "min": 300,
+          "usage": 100,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Rajma",
+          "category": "Dals & Pulses",
+          "current": 500,
+          "min": 200,
+          "usage": 100,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Kabuli Chana (Chole)",
+          "category": "Dals & Pulses",
+          "current": 500,
+          "min": 200,
+          "usage": 100,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Kala Chana",
+          "category": "Dals & Pulses",
+          "current": 500,
+          "min": 200,
+          "usage": 100,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Whole Moong",
+          "category": "Dals & Pulses",
+          "current": 500,
+          "min": 200,
+          "usage": 100,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Soya Chunks",
+          "category": "Dals & Pulses",
+          "current": 200,
+          "min": 100,
+          "usage": 50,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Sona Masoori / Regular Rice",
+          "category": "Rice & Poha",
+          "current": 5000,
+          "min": 1000,
+          "usage": 400,
+          "restock": 5000,
+          "unit": "g"
+        },
+        {
+          "name": "Sabudana",
+          "category": "Rice & Poha",
+          "current": 500,
+          "min": 150,
+          "usage": 80,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Jeera (Cumin Seeds)",
+          "category": "Spices & Masalas",
+          "current": 200,
+          "min": 50,
+          "usage": 5,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Rai / Sarson (Mustard Seeds)",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 3,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Dhaniya Powder (Coriander)",
+          "category": "Spices & Masalas",
+          "current": 200,
+          "min": 50,
+          "usage": 10,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Jeera Powder",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 5,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Kashmiri Lal Mirch",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 5,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Amchur (Dry Mango Powder)",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 3,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Hing (Asafoetida)",
+          "category": "Spices & Masalas",
+          "current": 50,
+          "min": 15,
+          "usage": 1,
+          "restock": 50,
+          "unit": "g"
+        },
+        {
+          "name": "Black Pepper",
+          "category": "Spices & Masalas",
+          "current": 50,
+          "min": 15,
+          "usage": 2,
+          "restock": 50,
+          "unit": "g"
+        },
+        {
+          "name": "Elaichi (Green Cardamom)",
+          "category": "Spices & Masalas",
+          "current": 25,
+          "min": 8,
+          "usage": 1,
+          "restock": 25,
+          "unit": "g"
+        },
+        {
+          "name": "Laung (Cloves)",
+          "category": "Spices & Masalas",
+          "current": 25,
+          "min": 8,
+          "usage": 1,
+          "restock": 25,
+          "unit": "g"
+        },
+        {
+          "name": "Dalchini (Cinnamon)",
+          "category": "Spices & Masalas",
+          "current": 50,
+          "min": 15,
+          "usage": 2,
+          "restock": 50,
+          "unit": "g"
+        },
+        {
+          "name": "Tej Patta (Bay Leaf)",
+          "category": "Spices & Masalas",
+          "current": 25,
+          "min": 8,
+          "usage": 1,
+          "restock": 25,
+          "unit": "g"
+        },
+        {
+          "name": "Ajwain",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 2,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Methi Dana (Fenugreek)",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 2,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Saunf (Fennel)",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 5,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Kasuri Methi",
+          "category": "Spices & Masalas",
+          "current": 50,
+          "min": 15,
+          "usage": 2,
+          "restock": 50,
+          "unit": "g"
+        },
+        {
+          "name": "Chaat Masala",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 3,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Sambar Masala",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 10,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Chole Masala",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 10,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Pav Bhaji Masala",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 10,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Kitchen King / Sabzi Masala",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 8,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Black Salt (Kala Namak)",
+          "category": "Spices & Masalas",
+          "current": 100,
+          "min": 30,
+          "usage": 3,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Salt (Namak)",
+          "category": "Spices & Masalas",
+          "current": 1000,
+          "min": 300,
+          "usage": 15,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Refined / Sunflower Oil",
+          "category": "Oils, Ghee & Tadka",
+          "current": 1000,
+          "min": 300,
+          "usage": 50,
+          "restock": 1000,
+          "unit": "ml"
+        },
+        {
+          "name": "Groundnut Oil",
+          "category": "Oils, Ghee & Tadka",
+          "current": 1000,
+          "min": 300,
+          "usage": 50,
+          "restock": 1000,
+          "unit": "ml"
+        },
+        {
+          "name": "Butter",
+          "category": "Dairy & Cold",
+          "current": 500,
+          "min": 100,
+          "usage": 20,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Curd (Dahi)",
+          "category": "Dairy & Cold",
+          "current": 500,
+          "min": 150,
+          "usage": 100,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Paneer",
+          "category": "Dairy & Cold",
+          "current": 200,
+          "min": 100,
+          "usage": 100,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Eggs",
+          "category": "Dairy & Cold",
+          "current": 12,
+          "min": 4,
+          "usage": 2,
+          "restock": 12,
+          "unit": "pcs"
+        },
+        {
+          "name": "Cheese Slices / Block",
+          "category": "Dairy & Cold",
+          "current": 200,
+          "min": 50,
+          "usage": 25,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Onion (Pyaz)",
+          "category": "Vegetables",
+          "current": 2000,
+          "min": 500,
+          "usage": 200,
+          "restock": 2000,
+          "unit": "g"
+        },
+        {
+          "name": "Potato (Aloo)",
+          "category": "Vegetables",
+          "current": 2000,
+          "min": 500,
+          "usage": 250,
+          "restock": 2000,
+          "unit": "g"
+        },
+        {
+          "name": "Tomato (Tamatar)",
+          "category": "Vegetables",
+          "current": 1000,
+          "min": 300,
+          "usage": 200,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Garlic (Lehsun)",
+          "category": "Vegetables",
+          "current": 250,
+          "min": 50,
+          "usage": 15,
+          "restock": 250,
+          "unit": "g"
+        },
+        {
+          "name": "Ginger (Adrak)",
+          "category": "Vegetables",
+          "current": 250,
+          "min": 50,
+          "usage": 15,
+          "restock": 250,
+          "unit": "g"
+        },
+        {
+          "name": "Green Chilli",
+          "category": "Vegetables",
+          "current": 100,
+          "min": 25,
+          "usage": 10,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Coriander Leaves (Dhaniya)",
+          "category": "Vegetables",
+          "current": 100,
+          "min": 25,
+          "usage": 20,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Curry Leaves",
+          "category": "Vegetables",
+          "current": 30,
+          "min": 10,
+          "usage": 5,
+          "restock": 30,
+          "unit": "g"
+        },
+        {
+          "name": "Lemon (Nimbu)",
+          "category": "Vegetables",
+          "current": 6,
+          "min": 2,
+          "usage": 1,
+          "restock": 6,
+          "unit": "pcs"
+        },
+        {
+          "name": "Banana",
+          "category": "Fruits",
+          "current": 6,
+          "min": 2,
+          "usage": 1,
+          "restock": 6,
+          "unit": "pcs"
+        },
+        {
+          "name": "Apple",
+          "category": "Fruits",
+          "current": 4,
+          "min": 1,
+          "usage": 1,
+          "restock": 4,
+          "unit": "pcs"
+        },
+        {
+          "name": "Almonds (Badam)",
+          "category": "Dry Fruits & Nuts",
+          "current": 250,
+          "min": 50,
+          "usage": 15,
+          "restock": 250,
+          "unit": "g"
+        },
+        {
+          "name": "Cashews (Kaju)",
+          "category": "Dry Fruits & Nuts",
+          "current": 250,
+          "min": 50,
+          "usage": 15,
+          "restock": 250,
+          "unit": "g"
+        },
+        {
+          "name": "Raisins (Kishmish)",
+          "category": "Dry Fruits & Nuts",
+          "current": 250,
+          "min": 50,
+          "usage": 15,
+          "restock": 250,
+          "unit": "g"
+        },
+        {
+          "name": "Peanuts (Moongfali)",
+          "category": "Dry Fruits & Nuts",
+          "current": 500,
+          "min": 100,
+          "usage": 50,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Makhana (Fox Nuts)",
+          "category": "Dry Fruits & Nuts",
+          "current": 100,
+          "min": 30,
+          "usage": 20,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Coffee Powder",
+          "category": "Beverages",
+          "current": 200,
+          "min": 50,
+          "usage": 5,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Green Tea Bags",
+          "category": "Beverages",
+          "current": 25,
+          "min": 5,
+          "usage": 1,
+          "restock": 25,
+          "unit": "pcs"
+        },
+        {
+          "name": "Bread",
+          "category": "Baked Items",
+          "current": 1,
+          "min": 1,
+          "usage": 1,
+          "restock": 1,
+          "unit": "pack"
+        },
+        {
+          "name": "Pav",
+          "category": "Baked Items",
+          "current": 1,
+          "min": 1,
+          "usage": 1,
+          "restock": 1,
+          "unit": "pack"
+        },
+        {
+          "name": "Rusk / Toast",
+          "category": "Baked Items",
+          "current": 1,
+          "min": 1,
+          "usage": 1,
+          "restock": 1,
+          "unit": "pack"
+        },
+        {
+          "name": "Biscuits",
+          "category": "Snacks",
+          "current": 2,
+          "min": 1,
+          "usage": 1,
+          "restock": 2,
+          "unit": "pack"
+        },
+        {
+          "name": "Namkeen / Bhujia",
+          "category": "Snacks",
+          "current": 400,
+          "min": 100,
+          "usage": 50,
+          "restock": 400,
+          "unit": "g"
+        },
+        {
+          "name": "Papad",
+          "category": "Snacks",
+          "current": 200,
+          "min": 50,
+          "usage": 20,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Instant Noodles",
+          "category": "Snacks",
+          "current": 4,
+          "min": 1,
+          "usage": 1,
+          "restock": 4,
+          "unit": "pack"
+        },
+        {
+          "name": "Jaggery (Gud)",
+          "category": "Other Essentials",
+          "current": 500,
+          "min": 100,
+          "usage": 25,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Honey",
+          "category": "Other Essentials",
+          "current": 250,
+          "min": 50,
+          "usage": 15,
+          "restock": 250,
+          "unit": "g"
+        },
+        {
+          "name": "Tamarind (Imli)",
+          "category": "Other Essentials",
+          "current": 250,
+          "min": 50,
+          "usage": 10,
+          "restock": 250,
+          "unit": "g"
+        },
+        {
+          "name": "Pickle (Achaar)",
+          "category": "Other Essentials",
+          "current": 400,
+          "min": 100,
+          "usage": 15,
+          "restock": 400,
+          "unit": "g"
+        },
+        {
+          "name": "Tomato Ketchup",
+          "category": "Other Essentials",
+          "current": 500,
+          "min": 100,
+          "usage": 20,
+          "restock": 500,
+          "unit": "g"
+        },
+        {
+          "name": "Baking Soda",
+          "category": "Other Essentials",
+          "current": 100,
+          "min": 30,
+          "usage": 3,
+          "restock": 100,
+          "unit": "g"
+        },
+        {
+          "name": "Dishwash Liquid / Bar",
+          "category": "Cleaning Supplies",
+          "current": 500,
+          "min": 100,
+          "usage": 20,
+          "restock": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "Detergent Powder",
+          "category": "Cleaning Supplies",
+          "current": 1000,
+          "min": 250,
+          "usage": 80,
+          "restock": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "Floor Cleaner",
+          "category": "Cleaning Supplies",
+          "current": 1000,
+          "min": 250,
+          "usage": 50,
+          "restock": 1000,
+          "unit": "ml"
+        },
+        {
+          "name": "Phenyl / Disinfectant",
+          "category": "Cleaning Supplies",
+          "current": 500,
+          "min": 100,
+          "usage": 30,
+          "restock": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "Toilet Cleaner",
+          "category": "Cleaning Supplies",
+          "current": 500,
+          "min": 100,
+          "usage": 30,
+          "restock": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "Scrub Pads / Sponge",
+          "category": "Cleaning Supplies",
+          "current": 3,
+          "min": 1,
+          "usage": 1,
+          "restock": 3,
+          "unit": "pcs"
+        },
+        {
+          "name": "Garbage Bags",
+          "category": "Cleaning Supplies",
+          "current": 30,
+          "min": 10,
+          "usage": 1,
+          "restock": 30,
+          "unit": "pcs"
+        },
+        {
+          "name": "Aluminium Foil / Tissue Roll",
+          "category": "Cleaning Supplies",
+          "current": 2,
+          "min": 1,
+          "usage": 1,
+          "restock": 2,
+          "unit": "pcs"
+        },
+        {
+          "name": "Bath Soap",
+          "category": "Toiletries",
+          "current": 4,
+          "min": 1,
+          "usage": 1,
+          "restock": 4,
+          "unit": "pcs"
+        },
+        {
+          "name": "Shampoo",
+          "category": "Toiletries",
+          "current": 340,
+          "min": 80,
+          "usage": 15,
+          "restock": 340,
+          "unit": "ml"
+        },
+        {
+          "name": "Toothpaste",
+          "category": "Toiletries",
+          "current": 200,
+          "min": 50,
+          "usage": 4,
+          "restock": 200,
+          "unit": "g"
+        },
+        {
+          "name": "Toothbrush",
+          "category": "Toiletries",
+          "current": 3,
+          "min": 1,
+          "usage": 1,
+          "restock": 3,
+          "unit": "pcs"
+        },
+        {
+          "name": "Hair Oil",
+          "category": "Toiletries",
+          "current": 300,
+          "min": 75,
+          "usage": 10,
+          "restock": 300,
+          "unit": "ml"
+        },
+        {
+          "name": "Handwash",
+          "category": "Toiletries",
+          "current": 250,
+          "min": 60,
+          "usage": 10,
+          "restock": 250,
+          "unit": "ml"
+        },
+        {
+          "name": "Paracetamol (Dolo 650)",
+          "category": "Medicine",
+          "current": 15,
+          "min": 5,
+          "usage": 1,
+          "restock": 15,
+          "unit": "pcs"
+        },
+        {
+          "name": "ORS Sachets",
+          "category": "Medicine",
+          "current": 5,
+          "min": 2,
+          "usage": 1,
+          "restock": 5,
+          "unit": "pcs"
+        },
+        {
+          "name": "Antiseptic (Dettol / Savlon)",
+          "category": "Medicine",
+          "current": 100,
+          "min": 30,
+          "usage": 10,
+          "restock": 100,
+          "unit": "ml"
+        },
+        {
+          "name": "Band-Aids",
+          "category": "Medicine",
+          "current": 10,
+          "min": 3,
+          "usage": 1,
+          "restock": 10,
+          "unit": "pcs"
+        },
+        {
+          "name": "Cold & Cough Medicine",
+          "category": "Medicine",
+          "current": 1,
+          "min": 1,
+          "usage": 1,
+          "restock": 1,
+          "unit": "pack"
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,8 @@
  *   - 'durable'    (tools, spares, cables)   — tracked by count, uses location/photo
  */
 
+import starterData from "./db/starter-data.json";
+
 export type ItemType = 'consumable' | 'durable';
 
 export interface Item {
@@ -49,7 +51,30 @@ export interface ShoppingTrip {
   items: ShoppingTripItem[];
 }
 
-export const DEFAULT_UNITS = ['g', 'kg', 'ml', 'l', 'pcs', 'pack'] as const;
+/** Unit choices in the item form; edit them in db/starter-data.json. */
+export const DEFAULT_UNITS: readonly string[] = starterData.units;
+
+/**
+ * Every amount on an item — current, min, usage, restock — is stored in that
+ * item'''s own unit, so switching the unit has to rescale them all. Units outside
+ * this table (pcs, pack) and cross-family swaps (g to ml) have no sensible
+ * factor, so the numbers are left exactly as they are.
+ */
+const UNIT_SCALE: Record<string, { family: string; perBase: number }> = {
+  g: { family: 'mass', perBase: 1 },
+  kg: { family: 'mass', perBase: 1000 },
+  ml: { family: 'volume', perBase: 1 },
+  l: { family: 'volume', perBase: 1000 },
+};
+
+/** Converts an amount between units, or returns it untouched when it cannot. */
+export function convertQty(n: number, from: string, to: string): number {
+  const a = UNIT_SCALE[from];
+  const b = UNIT_SCALE[to];
+  if (!a || !b || a.family !== b.family || from === to) return n;
+  // Three decimals keeps 1 g readable as 0.001 kg without float dust.
+  return Math.round(((n * a.perBase) / b.perBase) * 1000) / 1000;
+}
 
 export function emptyDraft(type: ItemType = 'consumable'): ItemDraft {
   return {

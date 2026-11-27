@@ -37,6 +37,7 @@
         const INITIAL_CATEGORIES = [
             "Atta & Grains", "Dals & Pulses", "Spices & Masalas", 
             "Oils, Ghee & Tadka", "Rice & Poha", "Dairy & Cold", 
+            "Vegetables", "Fruits", "Baked Items", 
             "Snacks & Namkeen", "Other Essentials"
         ];
 
@@ -134,7 +135,7 @@
                     category: formData.get('category'),
                     barcode: formData.get('barcode'),
                     current: parseFloat(formData.get('current')),
-                    min: parseFloat(formData.get('min')),
+                    min: parseFloat(formData.get('min')) || 0,
                     usage: parseFloat(formData.get('usage')),
                     restock: parseFloat(formData.get('restock')),
                     unit: formData.get('unit')
@@ -383,6 +384,12 @@
                                         <div>
                                             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Unit</label>
                                             <input name="unit" defaultValue={editingItem?.unit || 'g'} required className="w-full mt-1.5 p-4 bg-slate-50 rounded-2xl border-none outline-none font-bold text-orange-500" placeholder="g, ml, pcs" />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Alert Below</label>
+                                            <input name="min" type="number" step="0.1" defaultValue={editingItem?.min ?? 0} required className="w-full mt-1.5 p-4 bg-slate-50 rounded-2xl border-none outline-none font-bold" placeholder="200" />
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-50">

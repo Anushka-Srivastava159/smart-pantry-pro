@@ -4,7 +4,10 @@ import {
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useInventory } from '../state/InventoryContext';
-import { DEFAULT_UNITS, emptyDraft, type Item, type ItemDraft, type ItemType } from '../types';
+import {
+  convertQty, DEFAULT_UNITS, emptyDraft,
+  type Item, type ItemDraft, type ItemType,
+} from '../types';
 import { theme } from '../theme';
 
 interface Props {
@@ -34,6 +37,18 @@ export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
 
   const set = <K extends keyof ItemDraft>(key: K, value: ItemDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
+
+  // Amounts are stored in the item's own unit, so a unit change has to carry
+  // them with it — otherwise 3000 g silently becomes 3000 kg.
+  const setUnit = (unit: string) =>
+    setDraft((d) => ({
+      ...d,
+      unit,
+      current: convertQty(d.current, d.unit, unit),
+      min: convertQty(d.min, d.unit, unit),
+      usage: convertQty(d.usage, d.unit, unit),
+      restock: convertQty(d.restock, d.unit, unit),
+    }));
 
   const setType = (type: ItemType) =>
     setDraft((d) => ({
@@ -145,22 +160,25 @@ export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
               <ChipPicker
                 options={[...DEFAULT_UNITS]}
                 value={draft.unit}
-                onChange={(v) => set('unit', v)}
+                onChange={setUnit}
                 allowCustom={false}
               />
             </Field>
           </View>
 
           <View style={s.row}>
-            <Field label="Low-stock alert at" style={s.flex}>
+            <Field label={`Low-stock alert at (${draft.unit})`} style={s.flex}>
               <NumberInput value={draft.min} onChange={(v) => set('min', v)} />
             </Field>
-            <Field label={isConsumable ? 'Usage portion' : 'Take out'} style={s.flex}>
+            <Field
+              label={`${isConsumable ? 'Usage portion' : 'Take out'} (${draft.unit})`}
+              style={s.flex}
+            >
               <NumberInput value={draft.usage} onChange={(v) => set('usage', v)} />
             </Field>
           </View>
 
-          <Field label="Restock amount">
+          <Field label={`Restock amount (${draft.unit})`}>
             <NumberInput value={draft.restock} onChange={(v) => set('restock', v)} />
           </Field>
 
