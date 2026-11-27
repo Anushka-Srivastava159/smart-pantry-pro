@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "mobile", "run", "web"],
       "port": 8081
+    },
+    {
+      "name": "inventory-built-site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["mobile/scripts/serve-dist.cjs", "5055"],
+      "port": 5055
     }
   ]
 }

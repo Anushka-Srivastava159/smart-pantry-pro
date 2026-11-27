@@ -38,6 +38,13 @@ function nextId(): number {
 const items = () => read<Item[]>(KEY.items, []);
 const saveItems = (v: Item[]) => write(KEY.items, v);
 
+// Ask the browser not to evict this site's data under storage pressure. Without
+// it, localStorage is "best effort" and can be cleared when the device is low
+// on space. Silently ignored where unsupported or declined.
+if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+  navigator.storage.persist().catch(() => {});
+}
+
 export const webStore: Store = {
   async listItems() {
     return items().sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
