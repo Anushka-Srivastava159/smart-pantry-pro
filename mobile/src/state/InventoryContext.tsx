@@ -1,12 +1,20 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import * as db from '../db';
 import { seedIfNeeded } from '../db/seed';
+import starterData from '../db/starter-data.json';
+import { fallbackRoomColor } from '../theme';
 import type { Item, ItemDraft } from '../types';
+
+const ROOM_COLORS_KEY = 'roomColors';
+const defaultRoomColors: Record<string, string> = starterData.roomColors;
 
 interface InventoryValue {
   items: Item[];
   categories: string[];
   locations: string[];
+  /** The colour for a room (a location), falling back to a stable default. */
+  colorForRoom: (name: string) => string;
+  setRoomColor: (name: string, color: string) => Promise<void>;
   loading: boolean;
   reload: () => Promise<void>;
   addItem: (draft: ItemDraft) => Promise<number>;
@@ -25,17 +33,24 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [locations, setLocations] = useState<string[]>([]);
+  const [roomColors, setRoomColors] = useState<Record<string, string>>(defaultRoomColors);
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
-    const [nextItems, nextCategories, nextLocations] = await Promise.all([
+    const [nextItems, nextCategories, nextLocations, savedColors] = await Promise.all([
       db.listItems(),
       db.listCategories(),
       db.listLocations(),
+      db.getSetting(ROOM_COLORS_KEY, '{}'),
     ]);
     setItems(nextItems);
     setCategories(nextCategories);
     setLocations(nextLocations);
+    try {
+      setRoomColors({ ...defaultRoomColors, ...JSON.parse(savedColors) });
+    } catch {
+      setRoomColors(defaultRoomColors);
+    }
   }, []);
 
   useEffect(() => {
@@ -56,6 +71,14 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
       items,
       categories,
       locations,
+      colorForRoom: (name) => roomColors[name] ?? fallbackRoomColor(name),
+      setRoomColor: async (name, color) => {
+        const next = { ...roomColors, [name]: color };
+        setRoomColors(next);
+        // Only the user's own choices are saved; defaults come from the data file.
+        const saved = JSON.parse(await db.getSetting(ROOM_COLORS_KEY, '{}'));
+        await db.setSetting(ROOM_COLORS_KEY, JSON.stringify({ ...saved, [name]: color }));
+      },
       loading,
       reload,
       addItem: async (draft) => {
@@ -93,7 +116,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         await reload();
       },
     }),
-    [items, categories, locations, loading, reload],
+    [items, categories, locations, roomColors, loading, reload],
   );
 
   return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>;

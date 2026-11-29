@@ -9,13 +9,13 @@ import {
   ensureNotificationSetup, rescheduleExpiryReminders,
 } from '../notifications';
 import { useInventory } from '../state/InventoryContext';
-import { theme } from '../theme';
+import { ROOM_PALETTE, theme } from '../theme';
 
 const REMINDERS_ON_KEY = 'expiry_reminders_on';
 const LEAD_CHOICES = [1, 3, 7];
 
 export function SettingsScreen() {
-  const { items, reload } = useInventory();
+  const { items, reload, locations, colorForRoom, setRoomColor } = useInventory();
   const [remindersOn, setRemindersOn] = useState(false);
   const [leadDays, setLeadDays] = useState(DEFAULT_LEAD_DAYS);
   const [ready, setReady] = useState(false);
@@ -148,6 +148,33 @@ export function SettingsScreen() {
         )}
       </Section>
 
+      <Section title="Room colours">
+        <Text style={s.sectionHint}>
+          Each room (where an item lives) gets its own colour on the Inventory list.
+        </Text>
+        {locations.map((room) => (
+          <View key={room} style={s.roomRow}>
+            <View style={s.roomNameRow}>
+              <View style={[s.roomDot, { backgroundColor: colorForRoom(room) }]} />
+              <Text style={s.rowLabel}>{room}</Text>
+            </View>
+            <View style={s.swatches}>
+              {ROOM_PALETTE.map((c) => (
+                <Pressable
+                  key={c}
+                  onPress={() => setRoomColor(room, c)}
+                  style={[
+                    s.swatch,
+                    { backgroundColor: c },
+                    colorForRoom(room).toLowerCase() === c.toLowerCase() && s.swatchActive,
+                  ]}
+                />
+              ))}
+            </View>
+          </View>
+        ))}
+      </Section>
+
       <Section title="Backup">
         <Text style={s.sectionHint}>
           Everything lives on this phone only. Export regularly — a lost phone means a lost
@@ -189,6 +216,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 const s = StyleSheet.create({
+  roomRow: { marginTop: theme.space(3) },
+  roomNameRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space(2) },
+  roomDot: { width: 12, height: 12, borderRadius: 6 },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space(2), marginTop: theme.space(2) },
+  swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'transparent' },
+  swatchActive: { borderColor: theme.color.text },
   screen: { flex: 1, backgroundColor: theme.color.bg },
   body: { padding: theme.space(4), paddingTop: theme.space(14), paddingBottom: theme.space(16) },
   flex: { flex: 1 },

@@ -101,3 +101,7 @@ app bundle Google Play requires.
 ## Tech
 
 Expo SDK 57, React Native 0.86, TypeScript, expo-sqlite, expo-camera, expo-notifications.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

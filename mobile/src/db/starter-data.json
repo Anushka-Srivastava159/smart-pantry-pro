@@ -48,7 +48,8 @@
     "Living Room",
     "Storage / Loft",
     "Garage",
-    "Desk"
+    "Desk",
+    "Important Documents"
   ],
   "packs": [
     {
@@ -1060,5 +1061,18 @@
         }
       ]
     }
-  ]
+  ],
+  "roomColors": {
+    "Kitchen Pantry": "#D97706",
+    "Kitchen Cabinet": "#D97706",
+    "Fridge": "#0284C7",
+    "Freezer": "#0891B2",
+    "Bathroom": "#0D9488",
+    "Bedroom": "#7C3AED",
+    "Living Room": "#E11D48",
+    "Storage / Loft": "#78716C",
+    "Garage": "#475569",
+    "Desk": "#4F46E5",
+    "Important Documents": "#C026D3"
+  }
 }

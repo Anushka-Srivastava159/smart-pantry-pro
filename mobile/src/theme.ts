@@ -55,3 +55,16 @@ export function formatQty(n: number, unit: string): string {
   }
   return `${Math.round(n * 100) / 100} ${unit}`;
 }
+
+/** Swatches offered when picking a room colour. */
+export const ROOM_PALETTE = [
+  '#D97706', '#0284C7', '#0891B2', '#0D9488', '#15803D', '#7C3AED',
+  '#C026D3', '#E11D48', '#4F46E5', '#475569', '#78716C', '#EA580C',
+] as const;
+
+/** A stable colour for a room that has none chosen, so new rooms still stand out. */
+export function fallbackRoomColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return ROOM_PALETTE[h % ROOM_PALETTE.length];
+}

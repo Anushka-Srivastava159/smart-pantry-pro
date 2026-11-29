@@ -1,3 +1,4 @@
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
@@ -10,17 +11,21 @@ import type { Item, ItemType } from '../types';
 type TypeFilter = 'all' | ItemType;
 
 export function InventoryScreen() {
-  const { items, loading, adjust } = useInventory();
+  const { items, loading, adjust, colorForRoom } = useInventory();
+  const [groupBy, setGroupBy] = useState<'category' | 'room'>('category');
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [group, setGroup] = useState<string>('All');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Item | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const navigation = useNavigation<NavigationProp<Record<string, undefined>>>();
 
   const visible = useMemo(() => {
     const byType = typeFilter === 'all' ? items : items.filter((i) => i.type === typeFilter);
     // Durables are found by where they live; consumables by what they are.
-    const groupKey = (i: Item) => (typeFilter === 'durable' ? i.location : i.category);
+    const byRoom = groupBy === 'room' || typeFilter === 'durable';
+    const groupKey = (i: Item) => (byRoom ? i.location : i.category);
     const byGroup = group === 'All' ? byType : byType.filter((i) => groupKey(i) === group);
     const q = query.trim().toLowerCase();
     if (!q) return byGroup;
@@ -31,18 +36,27 @@ export function InventoryScreen() {
         i.location.toLowerCase().includes(q) ||
         i.notes.toLowerCase().includes(q),
     );
-  }, [items, query, typeFilter, group]);
+  }, [items, query, typeFilter, group, groupBy]);
 
   const groups = useMemo(() => {
     const source = typeFilter === 'all' ? items : items.filter((i) => i.type === typeFilter);
-    const key = typeFilter === 'durable' ? 'location' : 'category';
+    const key = groupBy === 'room' || typeFilter === 'durable' ? 'location' : 'category';
     const found = new Set(source.map((i) => i[key as 'category' | 'location']).filter(Boolean));
     return ['All', ...Array.from(found).sort()];
-  }, [items, typeFilter]);
+  }, [items, typeFilter, groupBy]);
+
+  // Chips are rooms (and so get a colour dot) whenever grouping is by location.
+  const chipsAreRooms = groupBy === 'room' || typeFilter === 'durable';
 
   const openNew = () => {
+    setMenuOpen(false);
     setEditing(null);
     setFormOpen(true);
+  };
+
+  const openScan = () => {
+    setMenuOpen(false);
+    navigation.navigate('Scan');
   };
 
   const openEdit = (item: Item) => {
@@ -95,21 +109,57 @@ export function InventoryScreen() {
         })}
       </View>
 
+      <View style={s.groupByRow}>
+        <Text style={s.groupByLabel}>View by</Text>
+        {(['category', 'room'] as const).map((g) => (
+          <Pressable
+            key={g}
+            style={[s.groupByBtn, groupBy === g && s.groupByBtnActive]}
+            onPress={() => {
+              setGroupBy(g);
+              setGroup('All');
+            }}
+          >
+            <Text style={[s.groupByText, groupBy === g && s.groupByTextActive]}>
+              {g === 'category' ? 'Category' : 'Room'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
       <View>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={s.chipRow}
         >
-          {groups.map((g) => (
-            <Pressable
-              key={g}
-              style={[s.chip, g === group && s.chipActive]}
-              onPress={() => setGroup(g)}
-            >
-              <Text style={[s.chipText, g === group && s.chipTextActive]}>{g}</Text>
-            </Pressable>
-          ))}
+          {groups.map((g) => {
+            const dot = chipsAreRooms && g !== 'All' ? colorForRoom(g) : null;
+            return (
+              <Pressable
+                key={g}
+                style={[
+                  s.chip,
+                  g === group && s.chipActive,
+                  dot && g === group && { backgroundColor: `${dot}1A`, borderColor: dot },
+                ]}
+                onPress={() => setGroup(g)}
+              >
+                <View style={s.chipInner}>
+                  {dot && <View style={[s.dot, { backgroundColor: dot }]} />}
+                  <Text
+                    style={[
+                      s.chipText,
+                      g === group && s.chipTextActive,
+                      dot && g === group && { color: dot },
+                    ]}
+                  >
+                    {g}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
         </ScrollView>
       </View>
 
@@ -118,7 +168,12 @@ export function InventoryScreen() {
         keyExtractor={(i) => String(i.id)}
         contentContainerStyle={s.list}
         renderItem={({ item }) => (
-          <ItemCard item={item} onPress={() => openEdit(item)} onAdjust={adjust} />
+          <ItemCard
+            item={item}
+            roomColor={item.location ? colorForRoom(item.location) : theme.color.border}
+            onPress={() => openEdit(item)}
+            onAdjust={adjust}
+          />
         )}
         ListEmptyComponent={
           <View style={s.empty}>
@@ -130,8 +185,23 @@ export function InventoryScreen() {
         }
       />
 
-      <Pressable style={s.fab} onPress={openNew}>
-        <Text style={s.fabText}>+</Text>
+      {menuOpen && (
+        <>
+          <Pressable style={s.menuBackdrop} onPress={() => setMenuOpen(false)} />
+          <View style={s.menu}>
+            <Pressable style={s.menuItem} onPress={openScan}>
+              <Text style={s.menuText}>⌗  Scan</Text>
+            </Pressable>
+            <View style={s.menuDivider} />
+            <Pressable style={s.menuItem} onPress={openNew}>
+              <Text style={s.menuText}>✎  Add manually</Text>
+            </Pressable>
+          </View>
+        </>
+      )}
+
+      <Pressable style={s.fab} onPress={() => setMenuOpen((o) => !o)}>
+        <Text style={s.fabText}>{menuOpen ? '×' : '+'}</Text>
       </Pressable>
 
       <ItemForm visible={formOpen} item={editing} onClose={() => setFormOpen(false)} />
@@ -140,9 +210,10 @@ export function InventoryScreen() {
 }
 
 function ItemCard({
-  item, onPress, onAdjust,
+  item, roomColor, onPress, onAdjust,
 }: {
   item: Item;
+  roomColor: string;
   onPress: () => void;
   onAdjust: (id: number, delta: number) => Promise<void>;
 }) {
@@ -153,7 +224,10 @@ function ItemCard({
   const expiryDays = daysUntil(item.expiry);
 
   return (
-    <Pressable style={s.card} onPress={onPress}>
+    <Pressable
+      style={[s.card, { borderLeftWidth: 5, borderLeftColor: roomColor }]}
+      onPress={onPress}
+    >
       <View style={s.cardTop}>
         <View style={s.flex}>
           <Text style={s.cardName} numberOfLines={1}>
@@ -265,6 +339,27 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.color.border,
   },
+  groupByRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space(2),
+    paddingHorizontal: theme.space(4),
+    marginTop: theme.space(3),
+  },
+  groupByLabel: { fontSize: 13, color: theme.color.textMuted, marginRight: theme.space(1) },
+  groupByBtn: {
+    paddingHorizontal: theme.space(3),
+    paddingVertical: theme.space(1.5),
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+    backgroundColor: theme.color.surface,
+  },
+  groupByBtnActive: { backgroundColor: theme.color.text, borderColor: theme.color.text },
+  groupByText: { fontSize: 13, color: theme.color.textMuted, fontWeight: '500' },
+  groupByTextActive: { color: '#fff', fontWeight: '600' },
+  chipInner: { flexDirection: 'row', alignItems: 'center', gap: theme.space(1.5) },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   chipActive: { backgroundColor: theme.color.accentSoft, borderColor: theme.color.accent },
   chipText: { fontSize: 14, color: theme.color.textMuted },
   chipTextActive: { color: theme.color.accent, fontWeight: '600' },
@@ -343,4 +438,23 @@ const s = StyleSheet.create({
     elevation: 6,
   },
   fabText: { color: '#fff', fontSize: 30, lineHeight: 34, fontWeight: '300' },
+  menuBackdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  menu: {
+    position: 'absolute',
+    right: theme.space(5),
+    bottom: theme.space(6) + 58 + theme.space(3),
+    backgroundColor: theme.color.surface,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.color.border,
+    minWidth: 180,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  menuItem: { paddingVertical: theme.space(3.5), paddingHorizontal: theme.space(4) },
+  menuText: { fontSize: 16, fontWeight: '600', color: theme.color.text },
+  menuDivider: { height: 1, backgroundColor: theme.color.border },
 });
