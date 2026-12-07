@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import { BackHome } from '../components/BackHome';
 import { useInventory } from '../state/InventoryContext';
 import { formatQty, theme } from '../theme';
 
@@ -49,6 +50,7 @@ export function BoxesScreen() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <BackHome />
       <Text style={s.title}>Boxes</Text>
       <Text style={s.subtitle}>
         {boxes.length} box{boxes.length === 1 ? '' : 'es'} · scan a box's QR label to see what is inside

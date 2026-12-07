@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View,
 } from 'react-native';
+import { BackHome } from '../components/BackHome';
 import { showAlert } from '../dialog';
 import { exportBackup, importBackup } from '../backup';
 import * as db from '../db';
@@ -110,6 +111,7 @@ export function SettingsScreen() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.body}>
+      <BackHome />
       <Text style={s.title}>Settings</Text>
 
       <Section title="Expiry reminders">

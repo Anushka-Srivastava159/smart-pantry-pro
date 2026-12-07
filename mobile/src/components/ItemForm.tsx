@@ -3,6 +3,7 @@ import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import starterData from '../db/starter-data.json';
 import { showAlert } from '../dialog';
 import { useInventory } from '../state/InventoryContext';
 import {
@@ -17,24 +18,49 @@ interface Props {
   item: Item | null;
   /** Prefills the barcode when arriving from an unrecognised scan. */
   prefillBarcode?: string;
+  /** Prefills the name when adding from the search box. */
+  prefillName?: string;
   onClose: () => void;
 }
 
-export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
-  const { categories, locations, addItem, editItem, removeItem } = useInventory();
+/** What "Use" takes off by default, so a new item works without more setup. */
+const DEFAULT_USAGE: Record<string, number> = { g: 100, ml: 100, kg: 0.25, l: 0.25 };
+
+/** Borrow category and room from an existing item that shares a word with the name. */
+function guessPlace(name: string, items: Item[]): { category: string; location: string } {
+  const words = name.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2);
+  const like = items.find((i) => i.name.toLowerCase().split(/[^a-z]+/).some((w) => words.includes(w)));
+  return { category: like?.category ?? '', location: like?.location ?? starterData.defaultLocation };
+}
+
+export function ItemForm({ visible, item, prefillBarcode, prefillName, onClose }: Props) {
+  const { items, categories, locations, addItem, editItem, removeItem, locationLabel } = useInventory();
+  const [more, setMore] = useState(false);
+  /** Once the user picks a category or room, stop guessing over their choice. */
+  const [placed, setPlaced] = useState(false);
   const [draft, setDraft] = useState<ItemDraft>(emptyDraft());
   const [saving, setSaving] = useState(false);
 
   // Reset the form each time it opens so a previous edit never leaks through.
   useEffect(() => {
     if (!visible) return;
+    setMore(false);
+    setPlaced(false);
     if (item) {
       const { id, createdAt, updatedAt, ...rest } = item;
       setDraft(rest);
     } else {
-      setDraft({ ...emptyDraft(), barcode: prefillBarcode ?? '' });
+      setDraft({ ...emptyDraft(), name: prefillName ?? '', barcode: prefillBarcode ?? '' });
     }
-  }, [visible, item, prefillBarcode]);
+  }, [visible, item, prefillBarcode, prefillName]);
+
+  const guess = !item && !placed ? guessPlace(draft.name, items) : null;
+  const category = guess ? guess.category : draft.category;
+  const location = guess ? guess.location : draft.location;
+  const pickPlace = (key: 'category' | 'location', value: string) => {
+    setDraft((d) => ({ ...d, category, location, [key]: value }));
+    setPlaced(true);
+  };
 
   const set = <K extends keyof ItemDraft>(key: K, value: ItemDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -68,7 +94,12 @@ export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
     }
     setSaving(true);
     try {
-      const clean: ItemDraft = { ...draft, name: draft.name.trim() };
+      const clean: ItemDraft = { ...draft, name: draft.name.trim(), category, location };
+      if (!item) {
+        clean.usage ||= DEFAULT_USAGE[clean.unit] ?? 1;
+        clean.restock ||= clean.current;
+        clean.min ||= Math.round(clean.current * 20) / 100;
+      }
       if (item) await editItem(item.id, clean);
       else await addItem(clean);
       onClose();
@@ -107,12 +138,45 @@ export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
             <Text style={s.headerAction}>Cancel</Text>
           </Pressable>
           <Text style={s.headerTitle}>{item ? 'Edit item' : 'New item'}</Text>
-          <Pressable onPress={save} hitSlop={12} disabled={saving}>
-            <Text style={[s.headerAction, s.headerSave, saving && s.disabled]}>Save</Text>
-          </Pressable>
+          <View style={s.headerSpacer} />
         </View>
 
         <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+          <Field label="Name">
+            <TextInput
+              style={s.input}
+              value={draft.name}
+              onChangeText={(v) => set('name', v)}
+              placeholder="e.g. Basmati Rice"
+              placeholderTextColor={theme.color.textMuted}
+              autoFocus={!item && !prefillName}
+            />
+          </Field>
+
+          <Field label={isConsumable ? 'How much do you have?' : 'Quantity'}>
+            <NumberInput value={draft.current} onChange={(v) => set('current', v)} />
+            <View style={s.units}>
+              <ChipPicker options={[...DEFAULT_UNITS]} value={draft.unit} onChange={setUnit} allowCustom={false} />
+            </View>
+          </Field>
+
+          <Pressable style={s.summary} onPress={() => setMore((m) => !m)}>
+            <Text style={s.summaryText} numberOfLines={2}>
+              {[category || 'No category', locationLabel(location) || 'No room'].join(' · ')}
+            </Text>
+            <Text style={s.summaryAction}>{more ? 'Fewer options' : 'More options'}</Text>
+          </Pressable>
+
+          {more && (
+            <>
+          <Field label="Category">
+            <ChipPicker options={categories} value={category} onChange={(v) => pickPlace('category', v)} />
+          </Field>
+
+          <Field label="Room or box">
+            <ChipPicker options={locations} value={location} onChange={(v) => pickPlace('location', v)} />
+          </Field>
+
           <Segmented
             options={[
               { value: 'consumable', label: 'Consumable' },
@@ -126,46 +190,6 @@ export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
               ? 'Food, cleaning supplies, toiletries — anything you use up over time.'
               : 'Tools, cables, spares — things you own and need to find again.'}
           </Text>
-
-          <Field label="Name">
-            <TextInput
-              style={s.input}
-              value={draft.name}
-              onChangeText={(v) => set('name', v)}
-              placeholder="e.g. Basmati Rice"
-              placeholderTextColor={theme.color.textMuted}
-            />
-          </Field>
-
-          <Field label="Category">
-            <ChipPicker
-              options={categories}
-              value={draft.category}
-              onChange={(v) => set('category', v)}
-            />
-          </Field>
-
-          <Field label="Location">
-            <ChipPicker
-              options={locations}
-              value={draft.location}
-              onChange={(v) => set('location', v)}
-            />
-          </Field>
-
-          <View style={s.row}>
-            <Field label={isConsumable ? 'Current amount' : 'Quantity'} style={s.flex}>
-              <NumberInput value={draft.current} onChange={(v) => set('current', v)} />
-            </Field>
-            <Field label="Unit" style={s.flex}>
-              <ChipPicker
-                options={[...DEFAULT_UNITS]}
-                value={draft.unit}
-                onChange={setUnit}
-                allowCustom={false}
-              />
-            </Field>
-          </View>
 
           <View style={s.row}>
             <Field label={`Low-stock alert at (${draft.unit})`} style={s.flex}>
@@ -217,12 +241,20 @@ export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
             />
           </Field>
 
+            </>
+          )}
+
           {item && (
             <Pressable style={s.deleteBtn} onPress={confirmDelete}>
               <Text style={s.deleteText}>Delete item</Text>
             </Pressable>
           )}
         </ScrollView>
+        <View style={s.footer}>
+          <Pressable style={[s.saveBtn, saving && s.disabled]} onPress={save} disabled={saving}>
+            <Text style={s.saveText}>{item ? 'Save changes' : 'Add to pantry'}</Text>
+          </Pressable>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -346,7 +378,16 @@ const s = StyleSheet.create({
   },
   headerTitle: { fontSize: 17, fontWeight: '600', color: theme.color.text },
   headerAction: { fontSize: 16, color: theme.color.textMuted },
-  headerSave: { color: theme.color.accent, fontWeight: '600' },
+  headerSpacer: { width: 52 },
+  footer: { padding: theme.space(4), paddingBottom: theme.space(6), backgroundColor: theme.color.bg },
+  saveBtn: {
+    height: 54,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.color.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   disabled: { opacity: 0.4 },
   body: { padding: theme.space(4), paddingBottom: theme.space(16) },
   field: { marginBottom: theme.space(4) },
@@ -403,6 +444,16 @@ const s = StyleSheet.create({
   chipActive: { backgroundColor: theme.color.accentSoft, borderColor: theme.color.accent },
   chipText: { fontSize: 14, color: theme.color.textMuted },
   chipTextActive: { color: theme.color.accent, fontWeight: '600' },
+  units: { marginTop: theme.space(2) },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space(3),
+    paddingVertical: theme.space(3),
+    marginBottom: theme.space(3),
+  },
+  summaryText: { flex: 1, fontSize: 14, color: theme.color.textMuted },
+  summaryAction: { fontSize: 14, fontWeight: '600', color: theme.color.accent },
   deleteBtn: {
     marginTop: theme.space(6),
     paddingVertical: theme.space(3.5),

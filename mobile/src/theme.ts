@@ -1,20 +1,24 @@
 /** Single source of truth for colour and spacing, so screens stay consistent. */
 export const theme = {
+  // Mostly white and grey, so room colours carry meaning; one accent for actions.
   color: {
-    bg: '#FDFCFB',
+    bg: '#FFFFFF',
     surface: '#FFFFFF',
-    border: '#EAE6E1',
-    text: '#1C1917',
-    textMuted: '#78716C',
-    accent: '#EA580C',
-    accentSoft: '#FFF3EA',
-    ok: '#15803D',
-    warn: '#B45309',
-    danger: '#B91C1C',
-    dangerSoft: '#FEF2F2',
+    soft: '#F2F3F7',
+    border: '#E3E5EC',
+    text: '#161A22',
+    textMuted: '#585F6E',
+    accent: '#3D3BD9',
+    accentSoft: '#ECECFD',
+    ok: '#1B7A45',
+    warn: '#9A4D00',
+    danger: '#B3261E',
+    dangerSoft: '#FCEBEA',
+    ink: '#161A22',
+    lowSoft: '#FFF0DB',
   },
   space: (n: number) => n * 4,
-  radius: { sm: 8, md: 12, lg: 18, pill: 999 },
+  radius: { sm: 10, md: 16, lg: 22, pill: 999 },
 } as const;
 
 /** Stock level drives the colour of the progress bar and the badges. */
