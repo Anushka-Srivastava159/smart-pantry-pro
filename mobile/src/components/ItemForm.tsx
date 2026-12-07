@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import { showAlert } from '../dialog';
 import { useInventory } from '../state/InventoryContext';
 import {
   convertQty, DEFAULT_UNITS, emptyDraft,
@@ -62,7 +63,7 @@ export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
 
   const save = async () => {
     if (!draft.name.trim()) {
-      Alert.alert('Name required', 'Give the item a name before saving.');
+      showAlert('Name required', 'Give the item a name before saving.');
       return;
     }
     setSaving(true);
@@ -72,7 +73,7 @@ export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
       else await addItem(clean);
       onClose();
     } catch (e) {
-      Alert.alert('Could not save', String(e));
+      showAlert('Could not save', String(e));
     } finally {
       setSaving(false);
     }
@@ -80,7 +81,7 @@ export function ItemForm({ visible, item, prefillBarcode, onClose }: Props) {
 
   const confirmDelete = () => {
     if (!item) return;
-    Alert.alert('Delete item', `Remove "${item.name}" from your inventory?`, [
+    showAlert('Delete item', `Remove "${item.name}" from your inventory?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

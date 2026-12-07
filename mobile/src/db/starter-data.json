@@ -1,5 +1,5 @@
 {
-  "_readme": "Starter data only - edit freely. Categories, locations and units are added if missing. Items are matched by name and added once per pack version; raise a pack's version number to ship new items to an existing install.",
+  "_readme": "Starter data only - edit freely. Categories, locations and units are added if missing. Items are matched by name and added once per pack version; a pack can also list 'moves' that relocate an item only if it is still in its old default room. Raise a pack's version number to ship changes to an existing install.",
   "units": [
     "g",
     "kg",
@@ -49,7 +49,8 @@
     "Storage / Loft",
     "Garage",
     "Desk",
-    "Important Documents"
+    "Important Documents",
+    "Toilet"
   ],
   "packs": [
     {
@@ -931,7 +932,8 @@
           "min": 100,
           "usage": 30,
           "restock": 500,
-          "unit": "ml"
+          "unit": "ml",
+          "location": "Toilet"
         },
         {
           "name": "Scrub Pads / Sponge",
@@ -1060,6 +1062,17 @@
           "unit": "pack"
         }
       ]
+    },
+    {
+      "version": 3,
+      "items": [],
+      "moves": [
+        {
+          "name": "Toilet Cleaner",
+          "from": "Kitchen Cabinet",
+          "to": "Toilet"
+        }
+      ]
     }
   ],
   "roomColors": {
@@ -1073,6 +1086,7 @@
     "Storage / Loft": "#78716C",
     "Garage": "#475569",
     "Desk": "#4F46E5",
-    "Important Documents": "#C026D3"
+    "Important Documents": "#C026D3",
+    "Toilet": "#65A30D"
   }
 }

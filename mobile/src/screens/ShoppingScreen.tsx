@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { showAlert } from '../dialog';
 import * as db from '../db';
 import { useInventory } from '../state/InventoryContext';
 import { formatQty, theme } from '../theme';
@@ -42,7 +43,7 @@ export function ShoppingScreen() {
     }
     setChecked(new Set());
     await reload();
-    Alert.alert('Restocked', `${targets.length} item${targets.length === 1 ? '' : 's'} topped up.`);
+    showAlert('Restocked', `${targets.length} item${targets.length === 1 ? '' : 's'} topped up.`);
   };
 
   const checkedItems = needed.filter((i) => checked.has(i.id));

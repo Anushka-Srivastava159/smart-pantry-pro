@@ -11,7 +11,7 @@ import type { Item, ItemType } from '../types';
 type TypeFilter = 'all' | ItemType;
 
 export function InventoryScreen() {
-  const { items, loading, adjust, colorForRoom } = useInventory();
+  const { items, loading, adjust, colorForRoom, roomOf, locationLabel } = useInventory();
   const [groupBy, setGroupBy] = useState<'category' | 'room'>('category');
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
@@ -25,7 +25,8 @@ export function InventoryScreen() {
     const byType = typeFilter === 'all' ? items : items.filter((i) => i.type === typeFilter);
     // Durables are found by where they live; consumables by what they are.
     const byRoom = groupBy === 'room' || typeFilter === 'durable';
-    const groupKey = (i: Item) => (byRoom ? i.location : i.category);
+    // A box counts as part of its room, so By-room groups boxes under their room.
+    const groupKey = (i: Item) => (byRoom ? roomOf(i.location) : i.category);
     const byGroup = group === 'All' ? byType : byType.filter((i) => groupKey(i) === group);
     const q = query.trim().toLowerCase();
     if (!q) return byGroup;
@@ -36,14 +37,18 @@ export function InventoryScreen() {
         i.location.toLowerCase().includes(q) ||
         i.notes.toLowerCase().includes(q),
     );
-  }, [items, query, typeFilter, group, groupBy]);
+  }, [items, query, typeFilter, group, groupBy, roomOf]);
 
   const groups = useMemo(() => {
     const source = typeFilter === 'all' ? items : items.filter((i) => i.type === typeFilter);
     const key = groupBy === 'room' || typeFilter === 'durable' ? 'location' : 'category';
-    const found = new Set(source.map((i) => i[key as 'category' | 'location']).filter(Boolean));
+    const found = new Set(
+      source
+        .map((i) => (key === 'location' ? roomOf(i.location) : i.category))
+        .filter(Boolean),
+    );
     return ['All', ...Array.from(found).sort()];
-  }, [items, typeFilter, groupBy]);
+  }, [items, typeFilter, groupBy, roomOf]);
 
   // Chips are rooms (and so get a colour dot) whenever grouping is by location.
   const chipsAreRooms = groupBy === 'room' || typeFilter === 'durable';
@@ -171,6 +176,7 @@ export function InventoryScreen() {
           <ItemCard
             item={item}
             roomColor={item.location ? colorForRoom(item.location) : theme.color.border}
+            locationText={locationLabel(item.location)}
             onPress={() => openEdit(item)}
             onAdjust={adjust}
           />
@@ -210,10 +216,11 @@ export function InventoryScreen() {
 }
 
 function ItemCard({
-  item, roomColor, onPress, onAdjust,
+  item, roomColor, locationText, onPress, onAdjust,
 }: {
   item: Item;
   roomColor: string;
+  locationText: string;
   onPress: () => void;
   onAdjust: (id: number, delta: number) => Promise<void>;
 }) {
@@ -234,7 +241,7 @@ function ItemCard({
             {item.name}
           </Text>
           <Text style={s.cardMeta} numberOfLines={1}>
-            {[item.category, item.location].filter(Boolean).join(' · ') || 'Uncategorised'}
+            {[item.category, locationText].filter(Boolean).join(' · ') || 'Uncategorised'}
           </Text>
         </View>
         <Text style={[s.cardQty, { color }]}>{formatQty(item.current, item.unit)}</Text>

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { InventoryProvider } from './src/state/InventoryContext';
+import { BoxesScreen } from './src/screens/BoxesScreen';
 import { InventoryScreen } from './src/screens/InventoryScreen';
 import { ScanScreen } from './src/screens/ScanScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -15,6 +16,7 @@ const Tab = createBottomTabNavigator();
 /** Tab icons are text glyphs — no icon font dependency to ship or license. */
 const ICONS: Record<string, string> = {
   Inventory: '▤',
+  Boxes: '▣',
   Shopping: '☰',
   Scan: '⌗',
   Settings: '⚙',
@@ -45,6 +47,7 @@ export default function App() {
             })}
           >
             <Tab.Screen name="Inventory" component={InventoryScreen} />
+            <Tab.Screen name="Boxes" component={BoxesScreen} />
             <Tab.Screen name="Shopping" component={ShoppingScreen} />
             <Tab.Screen name="Scan" component={ScanScreen} />
             <Tab.Screen name="Settings" component={SettingsScreen} />

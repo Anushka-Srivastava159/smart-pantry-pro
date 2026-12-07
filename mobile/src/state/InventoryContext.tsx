@@ -3,9 +3,10 @@ import * as db from '../db';
 import { seedIfNeeded } from '../db/seed';
 import starterData from '../db/starter-data.json';
 import { fallbackRoomColor } from '../theme';
-import type { Item, ItemDraft } from '../types';
+import { nextBoxCode, type Box, type Item, type ItemDraft } from '../types';
 
 const ROOM_COLORS_KEY = 'roomColors';
+const BOXES_KEY = 'boxes';
 const defaultRoomColors: Record<string, string> = starterData.roomColors;
 
 interface InventoryValue {
@@ -15,6 +16,14 @@ interface InventoryValue {
   /** The colour for a room (a location), falling back to a stable default. */
   colorForRoom: (name: string) => string;
   setRoomColor: (name: string, color: string) => Promise<void>;
+  boxes: Box[];
+  /** The room an item's location belongs to: its box's room, or the location itself. */
+  roomOf: (location: string) => string;
+  /** A readable name for a location: "BOX-01 · Winter clothes" for boxes. */
+  locationLabel: (location: string) => string;
+  addBoxes: (count: number, room: string) => Promise<Box[]>;
+  addBox: (name: string, room: string) => Promise<Box>;
+  updateBox: (code: string, patch: Partial<Pick<Box, 'name' | 'room'>>) => Promise<void>;
   loading: boolean;
   reload: () => Promise<void>;
   addItem: (draft: ItemDraft) => Promise<number>;
@@ -34,15 +43,22 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
   const [categories, setCategories] = useState<string[]>([]);
   const [locations, setLocations] = useState<string[]>([]);
   const [roomColors, setRoomColors] = useState<Record<string, string>>(defaultRoomColors);
+  const [boxes, setBoxes] = useState<Box[]>([]);
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
-    const [nextItems, nextCategories, nextLocations, savedColors] = await Promise.all([
+    const [nextItems, nextCategories, nextLocations, savedColors, savedBoxes] = await Promise.all([
       db.listItems(),
       db.listCategories(),
       db.listLocations(),
       db.getSetting(ROOM_COLORS_KEY, '{}'),
+      db.getSetting(BOXES_KEY, '[]'),
     ]);
+    try {
+      setBoxes(JSON.parse(savedBoxes));
+    } catch {
+      setBoxes([]);
+    }
     setItems(nextItems);
     setCategories(nextCategories);
     setLocations(nextLocations);
@@ -71,7 +87,44 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
       items,
       categories,
       locations,
-      colorForRoom: (name) => roomColors[name] ?? fallbackRoomColor(name),
+      colorForRoom: (name) => {
+        const room = boxes.find((b) => b.code === name)?.room ?? name;
+        return roomColors[room] ?? fallbackRoomColor(room);
+      },
+      boxes,
+      roomOf: (location) => boxes.find((b) => b.code === location)?.room ?? location,
+      locationLabel: (location) => {
+        const box = boxes.find((b) => b.code === location);
+        return box ? `${box.code} · ${box.name}` : location;
+      },
+      addBoxes: async (count, room) => {
+        const saved: Box[] = JSON.parse(await db.getSetting(BOXES_KEY, '[]'));
+        const created: Box[] = [];
+        for (let i = 0; i < count; i++) {
+          const code = nextBoxCode([...saved, ...created].map((b) => b.code));
+          created.push({ code, name: `Box ${parseInt(code.slice(4), 10) || code.slice(4)}`, room });
+        }
+        await db.setSetting(BOXES_KEY, JSON.stringify([...saved, ...created]));
+        for (const b of created) await db.addLocation(b.code);
+        await reload();
+        return created;
+      },
+      addBox: async (name, room) => {
+        const saved: Box[] = JSON.parse(await db.getSetting(BOXES_KEY, '[]'));
+        const box: Box = { code: nextBoxCode(saved.map((b) => b.code)), name: name.trim() || 'Box', room };
+        await db.setSetting(BOXES_KEY, JSON.stringify([...saved, box]));
+        await db.addLocation(box.code);
+        await reload();
+        return box;
+      },
+      updateBox: async (code, patch) => {
+        const saved: Box[] = JSON.parse(await db.getSetting(BOXES_KEY, '[]'));
+        await db.setSetting(
+          BOXES_KEY,
+          JSON.stringify(saved.map((b) => (b.code === code ? { ...b, ...patch } : b))),
+        );
+        await reload();
+      },
       setRoomColor: async (name, color) => {
         const next = { ...roomColors, [name]: color };
         setRoomColors(next);
@@ -116,7 +169,7 @@ export function InventoryProvider({ children }: { children: React.ReactNode }) {
         await reload();
       },
     }),
-    [items, categories, locations, roomColors, loading, reload],
+    [items, categories, locations, roomColors, boxes, loading, reload],
   );
 
   return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>;

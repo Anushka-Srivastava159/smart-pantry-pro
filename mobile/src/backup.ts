@@ -1,10 +1,14 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 import * as db from './db';
 import type { Item, ItemDraft, ItemType } from './types';
 
-const BACKUP_VERSION = 1;
+const BACKUP_VERSION = 2;
+
+/** Settings that are part of the inventory, not preferences of one device. */
+const BACKED_UP_SETTINGS = ['boxes', 'roomColors'] as const;
 
 interface BackupFile {
   app: 'home-inventory';
@@ -13,15 +17,26 @@ interface BackupFile {
   categories: string[];
   locations: string[];
   items: ItemDraft[];
+  /** Saved settings as stored (JSON text). Missing from version 1 backups. */
+  settings?: Record<string, string>;
 }
 
-/** Writes a JSON backup to the cache directory and opens the system share sheet. */
+/**
+ * Saves a JSON backup: the website downloads it, the phone app opens the system
+ * share sheet.
+ */
 export async function exportBackup(): Promise<{ shared: boolean; count: number }> {
   const [items, categories, locations] = await Promise.all([
     db.listItems(),
     db.listCategories(),
     db.listLocations(),
   ]);
+
+  const settings: Record<string, string> = {};
+  for (const key of BACKED_UP_SETTINGS) {
+    const value = await db.getSetting(key, '');
+    if (value) settings[key] = value;
+  }
 
   const payload: BackupFile = {
     app: 'home-inventory',
@@ -30,14 +45,29 @@ export async function exportBackup(): Promise<{ shared: boolean; count: number }
     categories,
     locations,
     items: items.map(stripIds),
+    settings,
   };
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const file = new File(Paths.cache, `home-inventory-${stamp}.json`);
+  const name = `home-inventory-${stamp}.json`;
+  const json = JSON.stringify(payload, null, 2);
+
+  // The phone file system does not exist in a browser.
+  if (Platform.OS === 'web') {
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    URL.revokeObjectURL(url);
+    return { shared: true, count: items.length };
+  }
+
+  const file = new File(Paths.cache, name);
   // A backup from earlier the same day would otherwise collide.
   if (file.exists) file.delete();
   file.create();
-  file.write(JSON.stringify(payload, null, 2));
+  file.write(json);
 
   if (!(await Sharing.isAvailableAsync())) {
     return { shared: false, count: items.length };
@@ -66,7 +96,10 @@ export async function importBackup(): Promise<{ count: number } | null> {
   if (picked.canceled) return null;
 
   const asset = picked.assets[0];
-  const raw = new File(asset.uri).textSync();
+  const raw =
+    Platform.OS === 'web'
+      ? await (asset.file ? asset.file.text() : (await fetch(asset.uri)).text())
+      : new File(asset.uri).textSync();
 
   let parsed: unknown;
   try {
@@ -81,6 +114,12 @@ export async function importBackup(): Promise<{ count: number } | null> {
   }
 
   await db.replaceAll(items, categories, locations);
+
+  const settings = (parsed as Partial<BackupFile> | null)?.settings;
+  for (const key of BACKED_UP_SETTINGS) {
+    const value = settings?.[key];
+    if (typeof value === 'string') await db.setSetting(key, value);
+  }
   return { count: items.length };
 }
 

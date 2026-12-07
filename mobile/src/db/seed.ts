@@ -15,15 +15,23 @@ interface StarterItem {
   usage: number;
   restock: number;
   unit: string;
+  /** Overrides the room that its category would otherwise give it. */
+  location?: string;
+}
+
+interface StarterMove {
+  name: string;
+  from: string;
+  to: string;
 }
 
 const categoryLocations: Record<string, string> = data.categoryLocations;
-const packs: Array<{ version: number; items: StarterItem[] }> = data.packs;
+const packs: Array<{ version: number; items: StarterItem[]; moves?: StarterMove[] }> = data.packs;
 
 function toDraft(i: StarterItem): ItemDraft {
   return {
     ...i,
-    location: categoryLocations[i.category] ?? data.defaultLocation,
+    location: i.location ?? categoryLocations[i.category] ?? data.defaultLocation,
     type: 'consumable',
     barcode: '',
     expiry: '',
@@ -55,6 +63,16 @@ export async function seedIfNeeded(): Promise<void> {
       if (have.has(item.name.toLowerCase())) continue;
       await db.insertItem(toDraft(item));
       have.add(item.name.toLowerCase());
+    }
+    // Relocate an item only while it still sits in its old default room, so a
+    // place the user chose themselves is never overridden.
+    for (const move of pack.moves ?? []) {
+      const existing = (await db.listItems()).find(
+        (i) => i.name.trim().toLowerCase() === move.name.toLowerCase() && i.location === move.from,
+      );
+      if (!existing) continue;
+      const { id, createdAt, updatedAt, ...draft } = existing;
+      await db.updateItem(id, { ...draft, location: move.to });
     }
   }
   await db.setSetting('starterPackVersion', String(pending[pending.length - 1].version));

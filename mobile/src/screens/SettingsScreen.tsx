@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View,
+  ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View,
 } from 'react-native';
+import { showAlert } from '../dialog';
 import { exportBackup, importBackup } from '../backup';
 import * as db from '../db';
 import {
@@ -47,7 +48,7 @@ export function SettingsScreen() {
     if (next) {
       const granted = await ensureNotificationSetup();
       if (!granted) {
-        Alert.alert(
+        showAlert(
           'Notifications blocked',
           'Turn notifications on for Home Inventory in your phone settings, then try again.',
         );
@@ -68,17 +69,17 @@ export function SettingsScreen() {
     try {
       const res = await exportBackup();
       if (!res.shared) {
-        Alert.alert('Sharing unavailable', 'This device cannot open the share sheet.');
+        showAlert('Sharing unavailable', 'This device cannot open the share sheet.');
       }
     } catch (e) {
-      Alert.alert('Export failed', String(e));
+      showAlert('Export failed', String(e));
     } finally {
       setBusy(false);
     }
   };
 
   const doImport = () => {
-    Alert.alert(
+    showAlert(
       'Restore from backup',
       'This replaces everything currently in the app with the contents of the file you pick. It cannot be undone.',
       [
@@ -92,10 +93,10 @@ export function SettingsScreen() {
               const res = await importBackup();
               if (res) {
                 await reload();
-                Alert.alert('Restored', `${res.count} items loaded.`);
+                showAlert('Restored', `${res.count} items loaded.`);
               }
             } catch (e) {
-              Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
+              showAlert('Import failed', e instanceof Error ? e.message : String(e));
             } finally {
               setBusy(false);
             }

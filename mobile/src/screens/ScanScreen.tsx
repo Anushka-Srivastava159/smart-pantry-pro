@@ -1,8 +1,8 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useNavigation, type NavigationProp } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  FlatList, Modal, Pressable, StyleSheet, Text, TextInput, Vibration, View,
+  FlatList, Modal, Platform, Pressable, StyleSheet, Text, TextInput, Vibration, View,
 } from 'react-native';
 import { ItemForm } from '../components/ItemForm';
 import { useInventory } from '../state/InventoryContext';
@@ -16,23 +16,51 @@ type Outcome =
   | { kind: 'found'; item: Item }
   | { kind: 'unknown'; code: string };
 
-const BARCODE_TYPES = [
-  'qr', 'ean13', 'ean8', 'upc_a', 'upc_e',
-  'code39', 'code93', 'code128', 'itf14', 'codabar', 'pdf417', 'datamatrix',
-] as const;
+// Only the formats this app meets: QR and Code 128 on our own labels, EAN/UPC on
+// shop packets. Every extra format makes each frame slower to check and lets the
+// decoder "find" a different code in the same stripes (Codabar and ITF are the
+// usual culprits), which is how a label came back as a different number.
+const BARCODE_TYPES = ['qr', 'code128', 'ean13', 'ean8', 'upc_a', 'upc_e'] as const;
+
+/** Stripe barcodes must read the same this many times in a row to count. */
+const LINEAR_CONFIRMATIONS = 2;
+/** Reads further apart than this do not count as "in a row". */
+const CONFIRM_WINDOW_MS = 1500;
 
 /** How long a success sheet stays up before the camera re-arms itself. */
 const AUTO_RESUME_MS = 3500;
 
+/**
+ * Browsers hand out a small picture (often 640x480) unless asked for more, which
+ * is too coarse for a small printed label. expo-camera has no setting for this on
+ * the web, so ask the running camera directly.
+ */
+function sharpenWebCamera() {
+  if (Platform.OS !== 'web') return;
+  // "Ready" fires just before the stream is attached to the <video>, so wait a moment.
+  setTimeout(() => {
+    document.querySelectorAll('video').forEach((video) => {
+      const stream = video.srcObject as MediaStream | null;
+      stream?.getVideoTracks().forEach((track) => {
+        track.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 } }).catch(() => {
+          // The camera keeps its current picture size if it cannot do better.
+        });
+      });
+    });
+  }, 500);
+}
+
 export function ScanScreen() {
-  const { adjust, findByBarcode } = useInventory();
+  const { adjust, findByBarcode, boxes } = useInventory();
   const [permission, requestPermission] = useCameraPermissions();
   const isFocused = useIsFocused();
+  const navigation = useNavigation<NavigationProp<Record<string, { code?: string } | undefined>>>();
 
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' });
   const [linkOpen, setLinkOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRead = useRef<{ data: string; count: number; at: number } | null>(null);
 
   // The camera fires this many times a second while a code is in frame, so the
   // sheet being open is what gates further scans.
@@ -58,13 +86,33 @@ export function ScanScreen() {
   }, [isFocused, resume]);
 
   const onScanned = useCallback(
-    async ({ data }: BarcodeScanningResult) => {
-      if (!armed || !data) return;
+    async ({ data, type }: BarcodeScanningResult) => {
+      const code = data?.trim();
+      if (!armed || !code) return;
+
+      // A QR code carries its own error check, so one read is enough. Stripe
+      // barcodes can be misread from a partial view, so wait until the same value
+      // comes back again before acting on it.
+      if (type !== 'qr') {
+        const now = Date.now();
+        const prev = lastRead.current;
+        const count = prev && prev.data === code && now - prev.at < CONFIRM_WINDOW_MS ? prev.count + 1 : 1;
+        lastRead.current = { data: code, count, at: now };
+        if (count < LINEAR_CONFIRMATIONS) return;
+      }
+      lastRead.current = null;
       Vibration.vibrate(40);
 
-      const item = await findByBarcode(data);
+      // A box label opens that box and what is inside it.
+      const box = boxes.find((b) => b.code.toUpperCase() === code.toUpperCase());
+      if (box) {
+        navigation.navigate('Boxes', { code: box.code });
+        return;
+      }
+
+      const item = await findByBarcode(code);
       if (!item) {
-        setOutcome({ kind: 'unknown', code: data });
+        setOutcome({ kind: 'unknown', code });
         return;
       }
 
@@ -78,7 +126,7 @@ export function ScanScreen() {
         setOutcome({ kind: 'found', item });
       }
     },
-    [armed, adjust, findByBarcode, resume],
+    [armed, adjust, findByBarcode, resume, boxes, navigation],
   );
 
   if (!permission) {
@@ -101,6 +149,7 @@ export function ScanScreen() {
         <CameraView
           style={StyleSheet.absoluteFill}
           facing="back"
+          onCameraReady={sharpenWebCamera}
           barcodeScannerSettings={{ barcodeTypes: [...BARCODE_TYPES] }}
           onBarcodeScanned={armed ? onScanned : undefined}
         />

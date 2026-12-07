@@ -20,7 +20,15 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "edgeToEdgeEnabled": true
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -41,6 +49,15 @@
           "cameraPermission": "Home Inventory uses the camera so you can photograph an item."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "95ae3b46-8406-417d-8819-4d797e9151f7"
+      }
+    },
+    "owner": "anushka_newapps",
+    "updates": {
+      "url": "https://u.expo.dev/95ae3b46-8406-417d-8819-4d797e9151f7"
+    }
   }
 }

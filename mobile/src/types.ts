@@ -93,3 +93,23 @@ export function emptyDraft(type: ItemType = 'consumable'): ItemDraft {
     notes: '',
   };
 }
+/**
+ * A storage box. Items live in a box by using its code as their location; the
+ * box itself belongs to a room, which gives it a colour and a place in By-room view.
+ */
+export interface Box {
+  /** Short, stable id printed on the label's QR code, e.g. "BOX-01". */
+  code: string;
+  name: string;
+  room: string;
+}
+
+/** Next free "BOX-nn" code given the codes already in use. */
+export function nextBoxCode(used: string[]): string {
+  const taken = new Set(used.map((c) => c.toUpperCase()));
+  for (let n = 1; n < 10000; n++) {
+    const code = `BOX-${String(n).padStart(2, '0')}`;
+    if (!taken.has(code)) return code;
+  }
+  return `BOX-${Date.now()}`;
+}
