@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { showAlert } from '../dialog';
 import * as db from '../db';
+import { ItemPicture } from '../components/ItemPicture';
+import { Background } from '../components/Background';
 import { useInventory } from '../state/InventoryContext';
-import { formatQty, theme } from '../theme';
+import { formatQty, theme, themed } from '../theme';
 import type { Item } from '../types';
 
 /**
@@ -50,6 +52,7 @@ export function ShoppingScreen() {
 
   return (
     <View style={s.screen}>
+      <Background />
       <View style={s.header}>
         <Text style={s.title}>Shopping</Text>
         <Text style={s.subtitle}>
@@ -70,6 +73,7 @@ export function ShoppingScreen() {
               <View style={[s.box, isChecked && s.boxChecked]}>
                 {isChecked && <Text style={s.tick}>✓</Text>}
               </View>
+              <ItemPicture item={item} />
               <View style={s.flex}>
                 <Text style={[s.name, isChecked && s.nameChecked]}>{item.name}</Text>
                 <Text style={s.meta}>
@@ -90,17 +94,12 @@ export function ShoppingScreen() {
         }
       />
 
-      {needed.length > 0 && (
+      {/* The checkboxes explain themselves; the button appears once something is ticked. */}
+      {checkedItems.length > 0 && (
         <View style={s.footer}>
-          <Pressable
-            style={[s.primaryBtn, checkedItems.length === 0 && s.btnDisabled]}
-            disabled={checkedItems.length === 0}
-            onPress={() => restock(checkedItems)}
-          >
+          <Pressable style={s.primaryBtn} onPress={() => restock(checkedItems)}>
             <Text style={s.primaryText}>
-              {checkedItems.length === 0
-                ? 'Tick what you bought'
-                : `Restock ${checkedItems.length} item${checkedItems.length === 1 ? '' : 's'}`}
+              Restock {checkedItems.length} item{checkedItems.length === 1 ? '' : 's'}
             </Text>
           </Pressable>
         </View>
@@ -109,23 +108,14 @@ export function ShoppingScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.bg },
   flex: { flex: 1 },
-  header: { paddingHorizontal: theme.space(4), paddingTop: theme.space(14) },
-  title: { fontSize: 30, fontWeight: '700', color: theme.color.text, letterSpacing: -0.5 },
-  subtitle: { fontSize: 14, color: theme.color.textMuted, marginTop: theme.space(1) },
-  list: { padding: theme.space(4), gap: theme.space(2) },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space(3),
-    backgroundColor: theme.color.surface,
-    borderWidth: 1,
-    borderColor: theme.color.border,
-    borderRadius: theme.radius.md,
-    padding: theme.space(3.5),
-  },
+  header: { ...theme.column, paddingHorizontal: theme.space(4), paddingTop: theme.space(14) },
+  title: { fontFamily: theme.font.bold, fontSize: theme.size.h1, color: theme.color.text, letterSpacing: -0.5 },
+  subtitle: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.textMuted, marginTop: theme.space(1) },
+  list: { ...theme.column, padding: theme.space(4), gap: theme.space(2) },
+  row: theme.listRow,
   box: {
     width: 24,
     height: 24,
@@ -136,15 +126,16 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   boxChecked: { backgroundColor: theme.color.accent, borderColor: theme.color.accent },
-  tick: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  name: { fontSize: 15, fontWeight: '600', color: theme.color.text },
+  tick: { fontFamily: theme.font.bold, color: theme.color.onAccent, fontSize: theme.size.md },
+  name: { fontFamily: theme.font.semibold, fontSize: theme.size.base, color: theme.color.text },
   nameChecked: { textDecorationLine: 'line-through', color: theme.color.textMuted },
-  meta: { fontSize: 13, color: theme.color.textMuted, marginTop: 2 },
-  buyQty: { fontSize: 14, fontWeight: '600', color: theme.color.accent },
+  meta: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: theme.color.textMuted, marginTop: 2 },
+  buyQty: { fontFamily: theme.font.semibold, fontSize: theme.size.md, color: theme.color.accent },
   empty: { alignItems: 'center', paddingTop: theme.space(20), paddingHorizontal: theme.space(10) },
-  emptyTitle: { fontSize: 17, fontWeight: '600', color: theme.color.text },
+  emptyTitle: { fontFamily: theme.font.semibold, fontSize: theme.size.xl, color: theme.color.text },
   emptyText: {
-    fontSize: 14,
+    fontFamily: theme.font.regular,
+    fontSize: theme.size.md,
     color: theme.color.textMuted,
     marginTop: theme.space(1),
     textAlign: 'center',
@@ -157,11 +148,11 @@ const s = StyleSheet.create({
     backgroundColor: theme.color.surface,
   },
   primaryBtn: {
+    ...theme.column,
     backgroundColor: theme.color.accent,
     borderRadius: theme.radius.md,
     paddingVertical: theme.space(4),
     alignItems: 'center',
   },
-  btnDisabled: { opacity: 0.35 },
-  primaryText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-});
+  primaryText: { fontFamily: theme.font.bold, color: theme.color.onAccent, fontSize: theme.size.base },
+}));

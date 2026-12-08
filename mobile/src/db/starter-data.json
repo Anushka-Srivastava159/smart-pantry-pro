@@ -1,5 +1,5 @@
 {
-  "_readme": "Starter data only - edit freely. Categories, locations and units are added if missing. Items are matched by name and added once per pack version; a pack can also list 'moves' that relocate an item only if it is still in its old default room. Raise a pack's version number to ship changes to an existing install.",
+  "_readme": "Starter data only - edit freely. Categories, locations and units are added if missing. Items are matched by name and added once per pack version; a pack can also list 'moves' that relocate an item only if it is still in its old default room. Raise a pack's version number to ship changes to an existing install. Renamed categories and items are renamed on existing installs too (renamedCategories, itemFixes).",
   "units": [
     "g",
     "kg",
@@ -8,39 +8,54 @@
     "pcs",
     "pack"
   ],
-  "defaultLocation": "Kitchen Pantry",
+  "defaultLocation": "Kitchen",
+  "renamedLocations": {
+    "Kitchen Pantry": "Kitchen",
+    "Kitchen Cabinet": "Kitchen"
+  },
+  "renamedCategories": {
+    "Atta & Grains": "Flour & Grains",
+    "Dals & Pulses": "Lentils & Beans",
+    "Spices & Masalas": "Spices",
+    "Oils, Ghee & Tadka": "Oils & Fats",
+    "Rice & Poha": "Rice",
+    "Dairy & Cold": "Dairy & Eggs",
+    "Baked Items": "Bread & Bakery",
+    "Dry Fruits & Nuts": "Nuts & Dried Fruit",
+    "Other Essentials": "Pantry Basics",
+    "Electronics & Cables": "Electronics"
+  },
   "categoryLocations": {
-    "Dairy & Cold": "Fridge",
+    "Dairy & Eggs": "Fridge",
     "Vegetables": "Fridge",
     "Fruits": "Fridge",
-    "Cleaning Supplies": "Kitchen Cabinet",
+    "Cleaning Supplies": "Kitchen",
     "Toiletries": "Bathroom",
     "Medicine": "Bedroom"
   },
   "categories": [
-    "Atta & Grains",
-    "Dals & Pulses",
-    "Spices & Masalas",
-    "Oils, Ghee & Tadka",
-    "Rice & Poha",
-    "Dairy & Cold",
+    "Flour & Grains",
+    "Lentils & Beans",
+    "Spices",
+    "Oils & Fats",
+    "Rice",
+    "Dairy & Eggs",
     "Vegetables",
     "Fruits",
-    "Baked Items",
+    "Bread & Bakery",
     "Snacks",
-    "Dry Fruits & Nuts",
+    "Nuts & Dried Fruit",
     "Beverages",
-    "Other Essentials",
+    "Pantry Basics",
     "Cleaning Supplies",
     "Toiletries",
     "Medicine",
     "Tools & Hardware",
-    "Electronics & Cables",
+    "Electronics",
     "Stationery"
   ],
   "locations": [
-    "Kitchen Pantry",
-    "Kitchen Cabinet",
+    "Kitchen",
     "Fridge",
     "Freezer",
     "Bathroom",
@@ -57,8 +72,8 @@
       "version": 1,
       "items": [
         {
-          "name": "Chakki Atta",
-          "category": "Atta & Grains",
+          "name": "Whole Wheat Flour",
+          "category": "Flour & Grains",
           "current": 5000,
           "min": 2000,
           "usage": 500,
@@ -66,8 +81,8 @@
           "unit": "g"
         },
         {
-          "name": "Toor Dal",
-          "category": "Dals & Pulses",
+          "name": "Split Pigeon Peas",
+          "category": "Lentils & Beans",
           "current": 1000,
           "min": 500,
           "usage": 200,
@@ -75,8 +90,8 @@
           "unit": "g"
         },
         {
-          "name": "Moong Dal",
-          "category": "Dals & Pulses",
+          "name": "Split Mung Beans",
+          "category": "Lentils & Beans",
           "current": 1000,
           "min": 300,
           "usage": 200,
@@ -85,7 +100,7 @@
         },
         {
           "name": "Turmeric Powder",
-          "category": "Spices & Masalas",
+          "category": "Spices",
           "current": 200,
           "min": 50,
           "usage": 10,
@@ -94,7 +109,7 @@
         },
         {
           "name": "Red Chilli Powder",
-          "category": "Spices & Masalas",
+          "category": "Spices",
           "current": 200,
           "min": 50,
           "usage": 10,
@@ -103,7 +118,7 @@
         },
         {
           "name": "Garam Masala",
-          "category": "Spices & Masalas",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 5,
@@ -112,7 +127,7 @@
         },
         {
           "name": "Mustard Oil",
-          "category": "Oils, Ghee & Tadka",
+          "category": "Oils & Fats",
           "current": 1000,
           "min": 300,
           "usage": 50,
@@ -120,8 +135,8 @@
           "unit": "ml"
         },
         {
-          "name": "Desi Ghee",
-          "category": "Oils, Ghee & Tadka",
+          "name": "Ghee",
+          "category": "Oils & Fats",
           "current": 500,
           "min": 200,
           "usage": 30,
@@ -130,7 +145,7 @@
         },
         {
           "name": "Basmati Rice",
-          "category": "Rice & Poha",
+          "category": "Rice",
           "current": 5000,
           "min": 1000,
           "usage": 400,
@@ -138,8 +153,8 @@
           "unit": "g"
         },
         {
-          "name": "Poha (Flattened Rice)",
-          "category": "Rice & Poha",
+          "name": "Flattened Rice",
+          "category": "Rice",
           "current": 1000,
           "min": 300,
           "usage": 200,
@@ -148,7 +163,7 @@
         },
         {
           "name": "Milk",
-          "category": "Dairy & Cold",
+          "category": "Dairy & Eggs",
           "current": 1000,
           "min": 500,
           "usage": 250,
@@ -156,8 +171,8 @@
           "unit": "ml"
         },
         {
-          "name": "Tea Leaves (Chai Patti)",
-          "category": "Other Essentials",
+          "name": "Tea Leaves",
+          "category": "Pantry Basics",
           "current": 500,
           "min": 100,
           "usage": 20,
@@ -166,7 +181,7 @@
         },
         {
           "name": "Sugar",
-          "category": "Other Essentials",
+          "category": "Pantry Basics",
           "current": 1000,
           "min": 300,
           "usage": 50,
@@ -179,8 +194,8 @@
       "version": 2,
       "items": [
         {
-          "name": "Besan (Gram Flour)",
-          "category": "Atta & Grains",
+          "name": "Gram Flour",
+          "category": "Flour & Grains",
           "current": 1000,
           "min": 250,
           "usage": 100,
@@ -188,8 +203,8 @@
           "unit": "g"
         },
         {
-          "name": "Suji (Rava / Semolina)",
-          "category": "Atta & Grains",
+          "name": "Semolina",
+          "category": "Flour & Grains",
           "current": 1000,
           "min": 250,
           "usage": 100,
@@ -197,8 +212,8 @@
           "unit": "g"
         },
         {
-          "name": "Maida",
-          "category": "Atta & Grains",
+          "name": "All-Purpose Flour",
+          "category": "Flour & Grains",
           "current": 500,
           "min": 200,
           "usage": 100,
@@ -207,7 +222,7 @@
         },
         {
           "name": "Rice Flour",
-          "category": "Atta & Grains",
+          "category": "Flour & Grains",
           "current": 500,
           "min": 200,
           "usage": 100,
@@ -215,8 +230,8 @@
           "unit": "g"
         },
         {
-          "name": "Jowar / Bajra Atta",
-          "category": "Atta & Grains",
+          "name": "Millet Flour",
+          "category": "Flour & Grains",
           "current": 1000,
           "min": 300,
           "usage": 150,
@@ -225,7 +240,7 @@
         },
         {
           "name": "Oats",
-          "category": "Atta & Grains",
+          "category": "Flour & Grains",
           "current": 500,
           "min": 150,
           "usage": 40,
@@ -233,8 +248,8 @@
           "unit": "g"
         },
         {
-          "name": "Vermicelli (Seviyan)",
-          "category": "Atta & Grains",
+          "name": "Vermicelli",
+          "category": "Flour & Grains",
           "current": 400,
           "min": 100,
           "usage": 50,
@@ -242,8 +257,8 @@
           "unit": "g"
         },
         {
-          "name": "Daliya (Broken Wheat)",
-          "category": "Atta & Grains",
+          "name": "Broken Wheat",
+          "category": "Flour & Grains",
           "current": 500,
           "min": 150,
           "usage": 80,
@@ -251,8 +266,8 @@
           "unit": "g"
         },
         {
-          "name": "Chana Dal",
-          "category": "Dals & Pulses",
+          "name": "Split Chickpeas",
+          "category": "Lentils & Beans",
           "current": 1000,
           "min": 300,
           "usage": 100,
@@ -260,8 +275,8 @@
           "unit": "g"
         },
         {
-          "name": "Masoor Dal",
-          "category": "Dals & Pulses",
+          "name": "Red Lentils",
+          "category": "Lentils & Beans",
           "current": 1000,
           "min": 300,
           "usage": 100,
@@ -269,8 +284,8 @@
           "unit": "g"
         },
         {
-          "name": "Urad Dal",
-          "category": "Dals & Pulses",
+          "name": "Black Gram",
+          "category": "Lentils & Beans",
           "current": 1000,
           "min": 300,
           "usage": 100,
@@ -278,8 +293,8 @@
           "unit": "g"
         },
         {
-          "name": "Rajma",
-          "category": "Dals & Pulses",
+          "name": "Kidney Beans",
+          "category": "Lentils & Beans",
           "current": 500,
           "min": 200,
           "usage": 100,
@@ -287,8 +302,8 @@
           "unit": "g"
         },
         {
-          "name": "Kabuli Chana (Chole)",
-          "category": "Dals & Pulses",
+          "name": "Chickpeas",
+          "category": "Lentils & Beans",
           "current": 500,
           "min": 200,
           "usage": 100,
@@ -296,8 +311,8 @@
           "unit": "g"
         },
         {
-          "name": "Kala Chana",
-          "category": "Dals & Pulses",
+          "name": "Black Chickpeas",
+          "category": "Lentils & Beans",
           "current": 500,
           "min": 200,
           "usage": 100,
@@ -305,8 +320,8 @@
           "unit": "g"
         },
         {
-          "name": "Whole Moong",
-          "category": "Dals & Pulses",
+          "name": "Whole Mung Beans",
+          "category": "Lentils & Beans",
           "current": 500,
           "min": 200,
           "usage": 100,
@@ -315,7 +330,7 @@
         },
         {
           "name": "Soya Chunks",
-          "category": "Dals & Pulses",
+          "category": "Lentils & Beans",
           "current": 200,
           "min": 100,
           "usage": 50,
@@ -323,8 +338,8 @@
           "unit": "g"
         },
         {
-          "name": "Sona Masoori / Regular Rice",
-          "category": "Rice & Poha",
+          "name": "White Rice",
+          "category": "Rice",
           "current": 5000,
           "min": 1000,
           "usage": 400,
@@ -332,8 +347,8 @@
           "unit": "g"
         },
         {
-          "name": "Sabudana",
-          "category": "Rice & Poha",
+          "name": "Tapioca Pearls",
+          "category": "Rice",
           "current": 500,
           "min": 150,
           "usage": 80,
@@ -341,8 +356,8 @@
           "unit": "g"
         },
         {
-          "name": "Jeera (Cumin Seeds)",
-          "category": "Spices & Masalas",
+          "name": "Cumin Seeds",
+          "category": "Spices",
           "current": 200,
           "min": 50,
           "usage": 5,
@@ -350,8 +365,8 @@
           "unit": "g"
         },
         {
-          "name": "Rai / Sarson (Mustard Seeds)",
-          "category": "Spices & Masalas",
+          "name": "Mustard Seeds",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 3,
@@ -359,8 +374,8 @@
           "unit": "g"
         },
         {
-          "name": "Dhaniya Powder (Coriander)",
-          "category": "Spices & Masalas",
+          "name": "Coriander Powder",
+          "category": "Spices",
           "current": 200,
           "min": 50,
           "usage": 10,
@@ -368,8 +383,8 @@
           "unit": "g"
         },
         {
-          "name": "Jeera Powder",
-          "category": "Spices & Masalas",
+          "name": "Cumin Powder",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 5,
@@ -377,8 +392,8 @@
           "unit": "g"
         },
         {
-          "name": "Kashmiri Lal Mirch",
-          "category": "Spices & Masalas",
+          "name": "Kashmiri Chilli Powder",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 5,
@@ -386,8 +401,8 @@
           "unit": "g"
         },
         {
-          "name": "Amchur (Dry Mango Powder)",
-          "category": "Spices & Masalas",
+          "name": "Dry Mango Powder",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 3,
@@ -395,8 +410,8 @@
           "unit": "g"
         },
         {
-          "name": "Hing (Asafoetida)",
-          "category": "Spices & Masalas",
+          "name": "Asafoetida",
+          "category": "Spices",
           "current": 50,
           "min": 15,
           "usage": 1,
@@ -405,7 +420,7 @@
         },
         {
           "name": "Black Pepper",
-          "category": "Spices & Masalas",
+          "category": "Spices",
           "current": 50,
           "min": 15,
           "usage": 2,
@@ -413,8 +428,8 @@
           "unit": "g"
         },
         {
-          "name": "Elaichi (Green Cardamom)",
-          "category": "Spices & Masalas",
+          "name": "Green Cardamom",
+          "category": "Spices",
           "current": 25,
           "min": 8,
           "usage": 1,
@@ -422,8 +437,8 @@
           "unit": "g"
         },
         {
-          "name": "Laung (Cloves)",
-          "category": "Spices & Masalas",
+          "name": "Cloves",
+          "category": "Spices",
           "current": 25,
           "min": 8,
           "usage": 1,
@@ -431,8 +446,8 @@
           "unit": "g"
         },
         {
-          "name": "Dalchini (Cinnamon)",
-          "category": "Spices & Masalas",
+          "name": "Cinnamon",
+          "category": "Spices",
           "current": 50,
           "min": 15,
           "usage": 2,
@@ -440,8 +455,8 @@
           "unit": "g"
         },
         {
-          "name": "Tej Patta (Bay Leaf)",
-          "category": "Spices & Masalas",
+          "name": "Bay Leaves",
+          "category": "Spices",
           "current": 25,
           "min": 8,
           "usage": 1,
@@ -449,8 +464,8 @@
           "unit": "g"
         },
         {
-          "name": "Ajwain",
-          "category": "Spices & Masalas",
+          "name": "Carom Seeds",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 2,
@@ -458,8 +473,8 @@
           "unit": "g"
         },
         {
-          "name": "Methi Dana (Fenugreek)",
-          "category": "Spices & Masalas",
+          "name": "Fenugreek Seeds",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 2,
@@ -467,8 +482,8 @@
           "unit": "g"
         },
         {
-          "name": "Saunf (Fennel)",
-          "category": "Spices & Masalas",
+          "name": "Fennel Seeds",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 5,
@@ -476,8 +491,8 @@
           "unit": "g"
         },
         {
-          "name": "Kasuri Methi",
-          "category": "Spices & Masalas",
+          "name": "Dried Fenugreek Leaves",
+          "category": "Spices",
           "current": 50,
           "min": 15,
           "usage": 2,
@@ -486,7 +501,7 @@
         },
         {
           "name": "Chaat Masala",
-          "category": "Spices & Masalas",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 3,
@@ -495,7 +510,7 @@
         },
         {
           "name": "Sambar Masala",
-          "category": "Spices & Masalas",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 10,
@@ -503,8 +518,8 @@
           "unit": "g"
         },
         {
-          "name": "Chole Masala",
-          "category": "Spices & Masalas",
+          "name": "Chickpea Curry Masala",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 10,
@@ -513,7 +528,7 @@
         },
         {
           "name": "Pav Bhaji Masala",
-          "category": "Spices & Masalas",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 10,
@@ -521,8 +536,8 @@
           "unit": "g"
         },
         {
-          "name": "Kitchen King / Sabzi Masala",
-          "category": "Spices & Masalas",
+          "name": "Vegetable Masala",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 8,
@@ -530,8 +545,8 @@
           "unit": "g"
         },
         {
-          "name": "Black Salt (Kala Namak)",
-          "category": "Spices & Masalas",
+          "name": "Black Salt",
+          "category": "Spices",
           "current": 100,
           "min": 30,
           "usage": 3,
@@ -539,8 +554,8 @@
           "unit": "g"
         },
         {
-          "name": "Salt (Namak)",
-          "category": "Spices & Masalas",
+          "name": "Salt",
+          "category": "Spices",
           "current": 1000,
           "min": 300,
           "usage": 15,
@@ -548,8 +563,8 @@
           "unit": "g"
         },
         {
-          "name": "Refined / Sunflower Oil",
-          "category": "Oils, Ghee & Tadka",
+          "name": "Sunflower Oil",
+          "category": "Oils & Fats",
           "current": 1000,
           "min": 300,
           "usage": 50,
@@ -558,7 +573,7 @@
         },
         {
           "name": "Groundnut Oil",
-          "category": "Oils, Ghee & Tadka",
+          "category": "Oils & Fats",
           "current": 1000,
           "min": 300,
           "usage": 50,
@@ -567,7 +582,7 @@
         },
         {
           "name": "Butter",
-          "category": "Dairy & Cold",
+          "category": "Dairy & Eggs",
           "current": 500,
           "min": 100,
           "usage": 20,
@@ -575,8 +590,8 @@
           "unit": "g"
         },
         {
-          "name": "Curd (Dahi)",
-          "category": "Dairy & Cold",
+          "name": "Curd",
+          "category": "Dairy & Eggs",
           "current": 500,
           "min": 150,
           "usage": 100,
@@ -585,7 +600,7 @@
         },
         {
           "name": "Paneer",
-          "category": "Dairy & Cold",
+          "category": "Dairy & Eggs",
           "current": 200,
           "min": 100,
           "usage": 100,
@@ -594,7 +609,7 @@
         },
         {
           "name": "Eggs",
-          "category": "Dairy & Cold",
+          "category": "Dairy & Eggs",
           "current": 12,
           "min": 4,
           "usage": 2,
@@ -602,8 +617,8 @@
           "unit": "pcs"
         },
         {
-          "name": "Cheese Slices / Block",
-          "category": "Dairy & Cold",
+          "name": "Cheese",
+          "category": "Dairy & Eggs",
           "current": 200,
           "min": 50,
           "usage": 25,
@@ -611,7 +626,7 @@
           "unit": "g"
         },
         {
-          "name": "Onion (Pyaz)",
+          "name": "Onion",
           "category": "Vegetables",
           "current": 2000,
           "min": 500,
@@ -620,7 +635,7 @@
           "unit": "g"
         },
         {
-          "name": "Potato (Aloo)",
+          "name": "Potato",
           "category": "Vegetables",
           "current": 2000,
           "min": 500,
@@ -629,7 +644,7 @@
           "unit": "g"
         },
         {
-          "name": "Tomato (Tamatar)",
+          "name": "Tomato",
           "category": "Vegetables",
           "current": 1000,
           "min": 300,
@@ -638,7 +653,7 @@
           "unit": "g"
         },
         {
-          "name": "Garlic (Lehsun)",
+          "name": "Garlic",
           "category": "Vegetables",
           "current": 250,
           "min": 50,
@@ -647,7 +662,7 @@
           "unit": "g"
         },
         {
-          "name": "Ginger (Adrak)",
+          "name": "Ginger",
           "category": "Vegetables",
           "current": 250,
           "min": 50,
@@ -665,7 +680,7 @@
           "unit": "g"
         },
         {
-          "name": "Coriander Leaves (Dhaniya)",
+          "name": "Fresh Coriander",
           "category": "Vegetables",
           "current": 100,
           "min": 25,
@@ -683,7 +698,7 @@
           "unit": "g"
         },
         {
-          "name": "Lemon (Nimbu)",
+          "name": "Lemon",
           "category": "Vegetables",
           "current": 6,
           "min": 2,
@@ -710,8 +725,8 @@
           "unit": "pcs"
         },
         {
-          "name": "Almonds (Badam)",
-          "category": "Dry Fruits & Nuts",
+          "name": "Almonds",
+          "category": "Nuts & Dried Fruit",
           "current": 250,
           "min": 50,
           "usage": 15,
@@ -719,8 +734,8 @@
           "unit": "g"
         },
         {
-          "name": "Cashews (Kaju)",
-          "category": "Dry Fruits & Nuts",
+          "name": "Cashews",
+          "category": "Nuts & Dried Fruit",
           "current": 250,
           "min": 50,
           "usage": 15,
@@ -728,8 +743,8 @@
           "unit": "g"
         },
         {
-          "name": "Raisins (Kishmish)",
-          "category": "Dry Fruits & Nuts",
+          "name": "Raisins",
+          "category": "Nuts & Dried Fruit",
           "current": 250,
           "min": 50,
           "usage": 15,
@@ -737,8 +752,8 @@
           "unit": "g"
         },
         {
-          "name": "Peanuts (Moongfali)",
-          "category": "Dry Fruits & Nuts",
+          "name": "Peanuts",
+          "category": "Nuts & Dried Fruit",
           "current": 500,
           "min": 100,
           "usage": 50,
@@ -746,8 +761,8 @@
           "unit": "g"
         },
         {
-          "name": "Makhana (Fox Nuts)",
-          "category": "Dry Fruits & Nuts",
+          "name": "Fox Nuts",
+          "category": "Nuts & Dried Fruit",
           "current": 100,
           "min": 30,
           "usage": 20,
@@ -774,7 +789,7 @@
         },
         {
           "name": "Bread",
-          "category": "Baked Items",
+          "category": "Bread & Bakery",
           "current": 1,
           "min": 1,
           "usage": 1,
@@ -782,8 +797,8 @@
           "unit": "pack"
         },
         {
-          "name": "Pav",
-          "category": "Baked Items",
+          "name": "Bread Rolls",
+          "category": "Bread & Bakery",
           "current": 1,
           "min": 1,
           "usage": 1,
@@ -791,8 +806,8 @@
           "unit": "pack"
         },
         {
-          "name": "Rusk / Toast",
-          "category": "Baked Items",
+          "name": "Rusks",
+          "category": "Bread & Bakery",
           "current": 1,
           "min": 1,
           "usage": 1,
@@ -809,7 +824,7 @@
           "unit": "pack"
         },
         {
-          "name": "Namkeen / Bhujia",
+          "name": "Savoury Snacks",
           "category": "Snacks",
           "current": 400,
           "min": 100,
@@ -818,7 +833,7 @@
           "unit": "g"
         },
         {
-          "name": "Papad",
+          "name": "Poppadoms",
           "category": "Snacks",
           "current": 200,
           "min": 50,
@@ -836,8 +851,8 @@
           "unit": "pack"
         },
         {
-          "name": "Jaggery (Gud)",
-          "category": "Other Essentials",
+          "name": "Jaggery",
+          "category": "Pantry Basics",
           "current": 500,
           "min": 100,
           "usage": 25,
@@ -846,7 +861,7 @@
         },
         {
           "name": "Honey",
-          "category": "Other Essentials",
+          "category": "Pantry Basics",
           "current": 250,
           "min": 50,
           "usage": 15,
@@ -854,8 +869,8 @@
           "unit": "g"
         },
         {
-          "name": "Tamarind (Imli)",
-          "category": "Other Essentials",
+          "name": "Tamarind",
+          "category": "Pantry Basics",
           "current": 250,
           "min": 50,
           "usage": 10,
@@ -863,8 +878,8 @@
           "unit": "g"
         },
         {
-          "name": "Pickle (Achaar)",
-          "category": "Other Essentials",
+          "name": "Pickle",
+          "category": "Pantry Basics",
           "current": 400,
           "min": 100,
           "usage": 15,
@@ -873,7 +888,7 @@
         },
         {
           "name": "Tomato Ketchup",
-          "category": "Other Essentials",
+          "category": "Pantry Basics",
           "current": 500,
           "min": 100,
           "usage": 20,
@@ -882,7 +897,7 @@
         },
         {
           "name": "Baking Soda",
-          "category": "Other Essentials",
+          "category": "Pantry Basics",
           "current": 100,
           "min": 30,
           "usage": 3,
@@ -890,7 +905,7 @@
           "unit": "g"
         },
         {
-          "name": "Dishwash Liquid / Bar",
+          "name": "Dishwashing Liquid",
           "category": "Cleaning Supplies",
           "current": 500,
           "min": 100,
@@ -917,13 +932,14 @@
           "unit": "ml"
         },
         {
-          "name": "Phenyl / Disinfectant",
+          "name": "Disinfectant",
           "category": "Cleaning Supplies",
           "current": 500,
           "min": 100,
           "usage": 30,
           "restock": 500,
-          "unit": "ml"
+          "unit": "ml",
+          "location": "Toilet"
         },
         {
           "name": "Toilet Cleaner",
@@ -936,7 +952,7 @@
           "location": "Toilet"
         },
         {
-          "name": "Scrub Pads / Sponge",
+          "name": "Scrub Sponges",
           "category": "Cleaning Supplies",
           "current": 3,
           "min": 1,
@@ -954,13 +970,23 @@
           "unit": "pcs"
         },
         {
-          "name": "Aluminium Foil / Tissue Roll",
+          "name": "Aluminium Foil",
           "category": "Cleaning Supplies",
           "current": 2,
           "min": 1,
           "usage": 1,
           "restock": 2,
           "unit": "pcs"
+        },
+        {
+          "name": "Tissue Roll",
+          "category": "Cleaning Supplies",
+          "current": 2,
+          "min": 1,
+          "usage": 1,
+          "restock": 2,
+          "unit": "pcs",
+          "location": "Toilet"
         },
         {
           "name": "Bath Soap",
@@ -1017,7 +1043,7 @@
           "unit": "ml"
         },
         {
-          "name": "Paracetamol (Dolo 650)",
+          "name": "Paracetamol",
           "category": "Medicine",
           "current": 15,
           "min": 5,
@@ -1035,7 +1061,7 @@
           "unit": "pcs"
         },
         {
-          "name": "Antiseptic (Dettol / Savlon)",
+          "name": "Antiseptic Liquid",
           "category": "Medicine",
           "current": 100,
           "min": 30,
@@ -1053,7 +1079,7 @@
           "unit": "pcs"
         },
         {
-          "name": "Cold & Cough Medicine",
+          "name": "Cough Syrup",
           "category": "Medicine",
           "current": 1,
           "min": 1,
@@ -1069,24 +1095,124 @@
       "moves": [
         {
           "name": "Toilet Cleaner",
-          "from": "Kitchen Cabinet",
+          "from": "Kitchen",
           "to": "Toilet"
         }
       ]
     }
   ],
   "roomColors": {
-    "Kitchen Pantry": "#D97706",
-    "Kitchen Cabinet": "#D97706",
-    "Fridge": "#0284C7",
-    "Freezer": "#0891B2",
-    "Bathroom": "#0D9488",
-    "Bedroom": "#7C3AED",
-    "Living Room": "#E11D48",
-    "Storage / Loft": "#78716C",
-    "Garage": "#475569",
-    "Desk": "#4F46E5",
-    "Important Documents": "#C026D3",
-    "Toilet": "#65A30D"
-  }
+    "Kitchen": "#B4571A",
+    "Fridge": "#1D6E96",
+    "Freezer": "#1D6E96",
+    "Bathroom": "#0F766E",
+    "Bedroom": "#6D4FC2",
+    "Living Room": "#B4375A",
+    "Storage / Loft": "#7A6A55",
+    "Garage": "#4B5866",
+    "Desk": "#4054B2",
+    "Important Documents": "#8E3F86",
+    "Toilet": "#3F7D20"
+  },
+  "locationRooms": {
+    "Fridge": "Kitchen",
+    "Freezer": "Kitchen"
+  },
+  "itemFixes": [
+    {
+      "version": 1,
+      "rename": {
+        "Cold & Cough Medicine": "Cough Syrup",
+        "Aluminium Foil / Tissue Roll": "Aluminium Foil"
+      },
+      "split": [
+        {
+          "from": "Aluminium Foil / Tissue Roll",
+          "name": "Tissue Roll",
+          "location": "Toilet"
+        }
+      ],
+      "move": [
+        {
+          "name": "Phenyl / Disinfectant",
+          "from": "Kitchen",
+          "to": "Toilet"
+        }
+      ]
+    },
+    {
+      "version": 2,
+      "rename": {
+        "Chakki Atta": "Whole Wheat Flour",
+        "Toor Dal": "Split Pigeon Peas",
+        "Moong Dal": "Split Mung Beans",
+        "Desi Ghee": "Ghee",
+        "Poha (Flattened Rice)": "Flattened Rice",
+        "Tea Leaves (Chai Patti)": "Tea Leaves",
+        "Besan (Gram Flour)": "Gram Flour",
+        "Suji (Rava / Semolina)": "Semolina",
+        "Maida": "All-Purpose Flour",
+        "Jowar / Bajra Atta": "Millet Flour",
+        "Vermicelli (Seviyan)": "Vermicelli",
+        "Daliya (Broken Wheat)": "Broken Wheat",
+        "Chana Dal": "Split Chickpeas",
+        "Masoor Dal": "Red Lentils",
+        "Urad Dal": "Black Gram",
+        "Rajma": "Kidney Beans",
+        "Kabuli Chana (Chole)": "Chickpeas",
+        "Kala Chana": "Black Chickpeas",
+        "Whole Moong": "Whole Mung Beans",
+        "Sona Masoori / Regular Rice": "White Rice",
+        "Sabudana": "Tapioca Pearls",
+        "Jeera (Cumin Seeds)": "Cumin Seeds",
+        "Rai / Sarson (Mustard Seeds)": "Mustard Seeds",
+        "Dhaniya Powder (Coriander)": "Coriander Powder",
+        "Jeera Powder": "Cumin Powder",
+        "Kashmiri Lal Mirch": "Kashmiri Chilli Powder",
+        "Amchur (Dry Mango Powder)": "Dry Mango Powder",
+        "Hing (Asafoetida)": "Asafoetida",
+        "Elaichi (Green Cardamom)": "Green Cardamom",
+        "Laung (Cloves)": "Cloves",
+        "Dalchini (Cinnamon)": "Cinnamon",
+        "Tej Patta (Bay Leaf)": "Bay Leaves",
+        "Ajwain": "Carom Seeds",
+        "Methi Dana (Fenugreek)": "Fenugreek Seeds",
+        "Saunf (Fennel)": "Fennel Seeds",
+        "Kasuri Methi": "Dried Fenugreek Leaves",
+        "Chole Masala": "Chickpea Curry Masala",
+        "Kitchen King / Sabzi Masala": "Vegetable Masala",
+        "Black Salt (Kala Namak)": "Black Salt",
+        "Salt (Namak)": "Salt",
+        "Refined / Sunflower Oil": "Sunflower Oil",
+        "Curd (Dahi)": "Curd",
+        "Cheese Slices / Block": "Cheese",
+        "Onion (Pyaz)": "Onion",
+        "Potato (Aloo)": "Potato",
+        "Tomato (Tamatar)": "Tomato",
+        "Garlic (Lehsun)": "Garlic",
+        "Ginger (Adrak)": "Ginger",
+        "Coriander Leaves (Dhaniya)": "Fresh Coriander",
+        "Lemon (Nimbu)": "Lemon",
+        "Almonds (Badam)": "Almonds",
+        "Cashews (Kaju)": "Cashews",
+        "Raisins (Kishmish)": "Raisins",
+        "Peanuts (Moongfali)": "Peanuts",
+        "Makhana (Fox Nuts)": "Fox Nuts",
+        "Pav": "Bread Rolls",
+        "Rusk / Toast": "Rusks",
+        "Namkeen / Bhujia": "Savoury Snacks",
+        "Papad": "Poppadoms",
+        "Jaggery (Gud)": "Jaggery",
+        "Tamarind (Imli)": "Tamarind",
+        "Pickle (Achaar)": "Pickle",
+        "Dishwash Liquid / Bar": "Dishwashing Liquid",
+        "Phenyl / Disinfectant": "Disinfectant",
+        "Scrub Pads / Sponge": "Scrub Sponges",
+        "Paracetamol (Dolo 650)": "Paracetamol",
+        "Antiseptic (Dettol / Savlon)": "Antiseptic Liquid"
+      },
+      "split": [],
+      "move": []
+    }
+  ]
 }

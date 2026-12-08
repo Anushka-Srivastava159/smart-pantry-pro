@@ -1,12 +1,12 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { useIsFocused, useNavigation, type NavigationProp } from '@react-navigation/native';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useIsFocused, useNavigation, type NavigationProp } from '@react-navigation/native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FlatList, Modal, Platform, Pressable, StyleSheet, Text, TextInput, Vibration, View,
 } from 'react-native';
 import { ItemForm } from '../components/ItemForm';
 import { useInventory } from '../state/InventoryContext';
-import { formatQty, theme } from '../theme';
+import { formatQty, camera, theme, themed } from '../theme';
 import type { Item } from '../types';
 
 /** What the sheet at the bottom is currently showing. */
@@ -81,9 +81,7 @@ export function ScanScreen() {
   useEffect(() => clearTimer, []);
 
   // Leaving the tab mid-result should not leave a stale sheet waiting.
-  useEffect(() => {
-    if (!isFocused) resume();
-  }, [isFocused, resume]);
+  useFocusEffect(useCallback(() => resume, [resume]));
 
   const onScanned = useCallback(
     async ({ data, type }: BarcodeScanningResult) => {
@@ -266,10 +264,11 @@ function LinkPicker({
 }) {
   const { items, linkBarcode } = useInventory();
   const [query, setQuery] = useState('');
-
-  useEffect(() => {
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
     if (visible) setQuery('');
-  }, [visible]);
+  }
 
   const q = query.trim().toLowerCase();
   const shown = q ? items.filter((i) => i.name.toLowerCase().includes(q)) : items;
@@ -341,24 +340,24 @@ function Centered({
   );
 }
 
-const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#000' },
+const s = themed(() => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: camera.bg },
   flex: { flex: 1 },
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   reticle: {
     width: 240,
     height: 240,
     borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.9)',
+    borderColor: camera.frame,
     borderRadius: theme.radius.lg,
     backgroundColor: 'transparent',
   },
   hint: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '500',
+    fontFamily: theme.font.medium,
+    color: camera.text,
+    fontSize: theme.size.base,
     marginTop: theme.space(5),
-    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowColor: camera.hintBg,
     textShadowRadius: 6,
   },
   sheet: {
@@ -372,8 +371,8 @@ const s = StyleSheet.create({
     padding: theme.space(5),
     paddingBottom: theme.space(7),
   },
-  sheetTitle: { fontSize: 19, fontWeight: '700', color: theme.color.text },
-  sheetBody: { fontSize: 14, color: theme.color.textMuted, marginTop: theme.space(1) },
+  sheetTitle: { fontFamily: theme.font.bold, fontSize: theme.size.h3, color: theme.color.text },
+  sheetBody: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.textMuted, marginTop: theme.space(1) },
   sheetRow: { flexDirection: 'row', gap: theme.space(3), marginTop: theme.space(4) },
   btn: {
     flex: 1,
@@ -383,11 +382,11 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   btnPrimary: { backgroundColor: theme.color.accent },
-  btnPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  btnPrimaryText: { fontFamily: theme.font.bold, color: theme.color.onAccent, fontSize: theme.size.base },
   btnGhost: { backgroundColor: theme.color.bg, borderWidth: 1, borderColor: theme.color.border },
-  btnGhostText: { color: theme.color.text, fontWeight: '600', fontSize: 15 },
+  btnGhostText: { fontFamily: theme.font.semibold, color: theme.color.text, fontSize: theme.size.base },
   dismiss: { alignItems: 'center', marginTop: theme.space(3) },
-  dismissText: { color: theme.color.textMuted, fontSize: 14 },
+  dismissText: { fontFamily: theme.font.regular, color: theme.color.textMuted, fontSize: theme.size.md },
   centered: {
     flex: 1,
     alignItems: 'center',
@@ -395,9 +394,10 @@ const s = StyleSheet.create({
     padding: theme.space(10),
     backgroundColor: theme.color.bg,
   },
-  centeredTitle: { fontSize: 19, fontWeight: '700', color: theme.color.text, textAlign: 'center' },
+  centeredTitle: { fontFamily: theme.font.bold, fontSize: theme.size.h3, color: theme.color.text, textAlign: 'center' },
   centeredText: {
-    fontSize: 14,
+    fontFamily: theme.font.regular,
+    fontSize: theme.size.md,
     color: theme.color.textMuted,
     textAlign: 'center',
     marginTop: theme.space(2),
@@ -416,10 +416,11 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: theme.color.border,
   },
-  modalTitle: { fontSize: 17, fontWeight: '600', color: theme.color.text },
-  modalCancel: { fontSize: 16, color: theme.color.textMuted },
+  modalTitle: { fontFamily: theme.font.semibold, fontSize: theme.size.xl, color: theme.color.text },
+  modalCancel: { fontFamily: theme.font.regular, fontSize: theme.size.lg, color: theme.color.textMuted },
   modalSpacer: { width: 50 },
   modalSearch: {
+    fontFamily: theme.font.regular,
     margin: theme.space(4),
     backgroundColor: theme.color.surface,
     borderWidth: 1,
@@ -427,7 +428,7 @@ const s = StyleSheet.create({
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.space(3.5),
     paddingVertical: theme.space(3),
-    fontSize: 15,
+    fontSize: theme.size.base,
     color: theme.color.text,
   },
   modalList: { paddingHorizontal: theme.space(4), paddingBottom: theme.space(10), gap: theme.space(2) },
@@ -441,7 +442,7 @@ const s = StyleSheet.create({
     borderRadius: theme.radius.md,
     padding: theme.space(3.5),
   },
-  linkName: { fontSize: 15, fontWeight: '600', color: theme.color.text },
-  linkMeta: { fontSize: 13, color: theme.color.textMuted, marginTop: 2 },
-  linkWarn: { fontSize: 12, color: theme.color.warn, fontWeight: '600' },
-});
+  linkName: { fontFamily: theme.font.semibold, fontSize: theme.size.base, color: theme.color.text },
+  linkMeta: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: theme.color.textMuted, marginTop: 2 },
+  linkWarn: { fontFamily: theme.font.semibold, fontSize: theme.size.xs, color: theme.color.warn },
+}));

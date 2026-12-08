@@ -1,4 +1,4 @@
-import type { Item, ItemDraft, ShoppingTrip } from '../types';
+import type { Item, ShoppingTrip } from '../types';
 import type { Store } from './store';
 
 /**
@@ -103,6 +103,14 @@ export const webStore: Store = {
   async addCategory(name) {
     const all = read<string[]>(KEY.categories, []);
     if (!all.includes(name)) write(KEY.categories, [...all, name]);
+  },
+
+  async removeLocation(name) {
+    write(KEY.locations, read<string[]>(KEY.locations, []).filter((l) => l !== name));
+  },
+
+  async removeCategory(name) {
+    write(KEY.categories, read<string[]>(KEY.categories, []).filter((c) => c !== name));
   },
 
   async addLocation(name) {

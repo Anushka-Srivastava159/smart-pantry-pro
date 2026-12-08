@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View,
 } from 'react-native';
 import { BackHome } from '../components/BackHome';
+import { Icon } from '../components/Icon';
 import { showAlert } from '../dialog';
 import { exportBackup, importBackup } from '../backup';
 import * as db from '../db';
@@ -10,14 +12,23 @@ import {
   DEFAULT_LEAD_DAYS, REMINDER_LEAD_KEY, cancelAllReminders,
   ensureNotificationSetup, rescheduleExpiryReminders,
 } from '../notifications';
+import { Background } from '../components/Background';
 import { useInventory } from '../state/InventoryContext';
-import { ROOM_PALETTE, theme } from '../theme';
+import { theme, themed } from '../theme';
+import { useThemeMode, type ThemeMode } from '../themeMode';
 
+const THEME_CHOICES: { value: ThemeMode; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: 'System' },
+];
 const REMINDERS_ON_KEY = 'expiry_reminders_on';
 const LEAD_CHOICES = [1, 3, 7];
 
 export function SettingsScreen() {
-  const { items, reload, locations, colorForRoom, setRoomColor } = useInventory();
+  const { items, boxes, reload } = useInventory();
+  const navigation = useNavigation<NavigationProp<Record<string, undefined>>>();
+  const { mode, setMode } = useThemeMode();
   const [remindersOn, setRemindersOn] = useState(false);
   const [leadDays, setLeadDays] = useState(DEFAULT_LEAD_DAYS);
   const [ready, setReady] = useState(false);
@@ -110,7 +121,9 @@ export function SettingsScreen() {
   const expiringTracked = items.filter((i) => i.type === 'consumable' && i.expiry).length;
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.body}>
+    <View style={s.screen}>
+      <Background />
+    <ScrollView contentContainerStyle={s.body}>
       <BackHome />
       <Text style={s.title}>Settings</Text>
 
@@ -151,31 +164,34 @@ export function SettingsScreen() {
         )}
       </Section>
 
-      <Section title="Room colours">
-        <Text style={s.sectionHint}>
-          Each room (where an item lives) gets its own colour on the Inventory list.
-        </Text>
-        {locations.map((room) => (
-          <View key={room} style={s.roomRow}>
-            <View style={s.roomNameRow}>
-              <View style={[s.roomDot, { backgroundColor: colorForRoom(room) }]} />
-              <Text style={s.rowLabel}>{room}</Text>
-            </View>
-            <View style={s.swatches}>
-              {ROOM_PALETTE.map((c) => (
-                <Pressable
-                  key={c}
-                  onPress={() => setRoomColor(room, c)}
-                  style={[
-                    s.swatch,
-                    { backgroundColor: c },
-                    colorForRoom(room).toLowerCase() === c.toLowerCase() && s.swatchActive,
-                  ]}
-                />
-              ))}
-            </View>
+      <Section title="Appearance">
+        <View style={s.chips}>
+          {THEME_CHOICES.map((t) => (
+            <Pressable
+              key={t.value}
+              style={[s.chip, t.value === mode && s.chipActive]}
+              onPress={() => setMode(t.value)}
+              accessibilityState={{ selected: t.value === mode }}
+            >
+              <Text style={[s.chipText, t.value === mode && s.chipTextActive]}>{t.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Section>
+
+      <Section title="Storage">
+        <Pressable style={s.row} onPress={() => navigation.navigate('Boxes')} accessibilityRole="button">
+          <Icon name="box" size={32} />
+          <View style={s.flex}>
+            <Text style={s.rowLabel}>Storage boxes</Text>
+            <Text style={s.rowHint}>
+              {boxes.length === 0
+                ? 'Make boxes and get their codes for QR labels.'
+                : `${boxes.length} box${boxes.length === 1 ? '' : 'es'} · add more or see what is inside`}
+            </Text>
           </View>
-        ))}
+          <Text style={s.chevron}>›</Text>
+        </Pressable>
       </Section>
 
       <Section title="Backup">
@@ -206,6 +222,7 @@ export function SettingsScreen() {
         </View>
       )}
     </ScrollView>
+    </View>
   );
 }
 
@@ -218,30 +235,18 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-const s = StyleSheet.create({
-  roomRow: { marginTop: theme.space(3) },
-  roomNameRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space(2) },
-  roomDot: { width: 12, height: 12, borderRadius: 6 },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space(2), marginTop: theme.space(2) },
-  swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'transparent' },
-  swatchActive: { borderColor: theme.color.text },
+const s = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.bg },
-  body: { padding: theme.space(4), paddingTop: theme.space(14), paddingBottom: theme.space(16) },
+  body: { ...theme.column, padding: theme.space(4), paddingTop: theme.space(14), paddingBottom: theme.space(16) },
   flex: { flex: 1 },
-  title: {
-    fontSize: 30,
-    fontWeight: '700',
+  title: { fontFamily: theme.font.bold, fontSize: theme.size.h1,
     color: theme.color.text,
     letterSpacing: -0.5,
     marginBottom: theme.space(5),
   },
   section: { marginBottom: theme.space(6) },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
+  sectionTitle: { fontFamily: theme.font.bold, fontSize: theme.size.sm,
     color: theme.color.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
     marginBottom: theme.space(2),
   },
   card: {
@@ -252,10 +257,11 @@ const s = StyleSheet.create({
     padding: theme.space(4),
     gap: theme.space(3),
   },
-  sectionHint: { fontSize: 13, color: theme.color.textMuted, lineHeight: 19 },
+  sectionHint: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: theme.color.textMuted, lineHeight: 19 },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space(3) },
-  rowLabel: { fontSize: 15, fontWeight: '600', color: theme.color.text },
-  rowHint: { fontSize: 13, color: theme.color.textMuted, marginTop: 2 },
+  rowLabel: { fontFamily: theme.font.semibold, fontSize: theme.size.base, color: theme.color.text },
+  rowHint: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: theme.color.textMuted, marginTop: 2 },
+  chevron: { fontFamily: theme.font.regular, fontSize: theme.size.h2, color: theme.color.textMuted },
   leadRow: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: theme.color.border,
@@ -265,18 +271,18 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', gap: theme.space(2), flexWrap: 'wrap' },
   chip: {
     paddingHorizontal: theme.space(3),
-    paddingVertical: theme.space(2),
+    paddingVertical: theme.space(3),
     borderRadius: theme.radius.pill,
     borderWidth: 1,
     borderColor: theme.color.border,
   },
   chipActive: { backgroundColor: theme.color.accentSoft, borderColor: theme.color.accent },
-  chipText: { fontSize: 13, color: theme.color.textMuted },
-  chipTextActive: { color: theme.color.accent, fontWeight: '600' },
+  chipText: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: theme.color.textMuted },
+  chipTextActive: { fontFamily: theme.font.semibold, color: theme.color.accent },
   btn: { paddingVertical: theme.space(3.5), borderRadius: theme.radius.md, alignItems: 'center' },
   btnPrimary: { backgroundColor: theme.color.accent },
-  btnPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  btnPrimaryText: { fontFamily: theme.font.bold, color: theme.color.onAccent, fontSize: theme.size.base },
   btnGhost: { borderWidth: 1, borderColor: theme.color.border },
-  btnGhostText: { color: theme.color.text, fontWeight: '600', fontSize: 15 },
+  btnGhostText: { fontFamily: theme.font.semibold, color: theme.color.text, fontSize: theme.size.base },
   busy: { position: 'absolute', top: theme.space(16), right: theme.space(6) },
-});
+}));

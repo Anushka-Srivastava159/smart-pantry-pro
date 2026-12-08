@@ -20,6 +20,8 @@ export interface Store {
   listLocations(): Promise<string[]>;
   addCategory(name: string): Promise<void>;
   addLocation(name: string): Promise<void>;
+  removeLocation(name: string): Promise<void>;
+  removeCategory(name: string): Promise<void>;
 
   listTrips(): Promise<ShoppingTrip[]>;
   recordTrip(trip: Omit<ShoppingTrip, 'id'>): Promise<void>;

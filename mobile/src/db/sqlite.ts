@@ -220,6 +220,16 @@ export async function listCategories(): Promise<string[]> {
   return rows.map((r) => r.name);
 }
 
+export async function removeLocation(name: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM locations WHERE name = ?', name);
+}
+
+export async function removeCategory(name: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM categories WHERE name = ?', name);
+}
+
 export async function listLocations(): Promise<string[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ name: string }>(
@@ -313,6 +323,8 @@ export const sqliteStore: Store = {
   listLocations,
   addCategory,
   addLocation,
+  removeLocation,
+  removeCategory,
   listTrips,
   recordTrip,
   replaceAll,

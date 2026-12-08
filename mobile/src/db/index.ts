@@ -16,6 +16,8 @@ export const {
   listLocations,
   addCategory,
   addLocation,
+  removeLocation,
+  removeCategory,
   listTrips,
   recordTrip,
   replaceAll,

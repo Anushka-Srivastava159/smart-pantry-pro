@@ -43,10 +43,13 @@ function reminderDate(expiry: string, leadDays: number): Date | null {
  * Cancel-then-reschedule rather than diffing: the set is small, and it means an
  * edited or deleted item can never leave a stale notification behind.
  */
+const supported = Platform.OS !== 'web';
+
 export async function rescheduleExpiryReminders(
   items: Item[],
   leadDays: number = DEFAULT_LEAD_DAYS,
 ): Promise<number> {
+  if (!supported) return 0;
   await Notifications.cancelAllScheduledNotificationsAsync();
 
   const now = Date.now();
@@ -81,5 +84,6 @@ export async function rescheduleExpiryReminders(
 }
 
 export async function cancelAllReminders(): Promise<void> {
+  if (!supported) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
 }

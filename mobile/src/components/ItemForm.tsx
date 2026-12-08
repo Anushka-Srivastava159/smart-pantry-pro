@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import starterData from '../db/starter-data.json';
 import { showAlert } from '../dialog';
+import { Background } from './Background';
 import { useInventory } from '../state/InventoryContext';
 import {
   convertQty, DEFAULT_UNITS, emptyDraft,
   type Item, type ItemDraft, type ItemType,
 } from '../types';
-import { theme } from '../theme';
+import { theme, themed } from '../theme';
 
 interface Props {
   visible: boolean;
@@ -42,8 +43,11 @@ export function ItemForm({ visible, item, prefillBarcode, prefillName, onClose }
   const [saving, setSaving] = useState(false);
 
   // Reset the form each time it opens so a previous edit never leaks through.
-  useEffect(() => {
-    if (!visible) return;
+  const [wasVisible, setWasVisible] = useState(false);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+  }
+  if (visible && !wasVisible) {
     setMore(false);
     setPlaced(false);
     if (item) {
@@ -52,7 +56,7 @@ export function ItemForm({ visible, item, prefillBarcode, prefillName, onClose }
     } else {
       setDraft({ ...emptyDraft(), name: prefillName ?? '', barcode: prefillBarcode ?? '' });
     }
-  }, [visible, item, prefillBarcode, prefillName]);
+  }
 
   const guess = !item && !placed ? guessPlace(draft.name, items) : null;
   const category = guess ? guess.category : draft.category;
@@ -133,6 +137,7 @@ export function ItemForm({ visible, item, prefillBarcode, prefillName, onClose }
         style={s.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <Background />
         <View style={s.header}>
           <Pressable onPress={onClose} hitSlop={12}>
             <Text style={s.headerAction}>Cancel</Text>
@@ -274,7 +279,11 @@ function Field({
 /** Numeric input that tolerates an empty box mid-typing instead of snapping to 0. */
 function NumberInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   const [text, setText] = useState(String(value));
-  useEffect(() => setText(String(value)), [value]);
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    setShown(value);
+    setText(String(value));
+  }
   return (
     <TextInput
       style={s.input}
@@ -293,7 +302,7 @@ function NumberInput({ value, onChange }: { value: number; onChange: (n: number)
 function Segmented({
   options, value, onChange,
 }: {
-  options: Array<{ value: string; label: string }>;
+  options: { value: string; label: string }[];
   value: string;
   onChange: (v: string) => void;
 }) {
@@ -363,7 +372,7 @@ function ChipPicker({
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   flex: { flex: 1, backgroundColor: theme.color.bg },
   header: {
     flexDirection: 'row',
@@ -376,10 +385,10 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: theme.color.border,
   },
-  headerTitle: { fontSize: 17, fontWeight: '600', color: theme.color.text },
-  headerAction: { fontSize: 16, color: theme.color.textMuted },
+  headerTitle: { fontFamily: theme.font.semibold, fontSize: theme.size.xl, color: theme.color.text },
+  headerAction: { fontFamily: theme.font.regular, fontSize: theme.size.lg, color: theme.color.textMuted },
   headerSpacer: { width: 52 },
-  footer: { padding: theme.space(4), paddingBottom: theme.space(6), backgroundColor: theme.color.bg },
+  footer: { padding: theme.space(4), paddingBottom: theme.space(6) },
   saveBtn: {
     height: 54,
     borderRadius: theme.radius.pill,
@@ -387,35 +396,37 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  saveText: { fontFamily: theme.font.bold, color: theme.color.onAccent, fontSize: theme.size.lg },
   disabled: { opacity: 0.4 },
   body: { padding: theme.space(4), paddingBottom: theme.space(16) },
   field: { marginBottom: theme.space(4) },
   row: { flexDirection: 'row', gap: theme.space(3) },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontFamily: theme.font.semibold,
+    fontSize: theme.size.sm,
     color: theme.color.textMuted,
     marginBottom: theme.space(1.5),
   },
   hint: {
-    fontSize: 13,
+    fontFamily: theme.font.regular,
+    fontSize: theme.size.sm,
     color: theme.color.textMuted,
     marginBottom: theme.space(4),
     lineHeight: 18,
   },
   input: {
+    fontFamily: theme.font.regular,
     backgroundColor: theme.color.surface,
     borderWidth: 1,
     borderColor: theme.color.border,
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.space(3.5),
     paddingVertical: theme.space(3),
-    fontSize: 16,
+    fontSize: theme.size.lg,
     color: theme.color.text,
   },
   multiline: { minHeight: 80, textAlignVertical: 'top' },
-  customInput: { marginTop: theme.space(2), fontSize: 14 },
+  customInput: { fontFamily: theme.font.regular, marginTop: theme.space(2), fontSize: theme.size.md },
   segmented: {
     flexDirection: 'row',
     backgroundColor: theme.color.border,
@@ -430,8 +441,8 @@ const s = StyleSheet.create({
     borderRadius: theme.radius.sm,
   },
   segmentActive: { backgroundColor: theme.color.surface },
-  segmentText: { fontSize: 15, fontWeight: '500', color: theme.color.textMuted },
-  segmentTextActive: { color: theme.color.text, fontWeight: '600' },
+  segmentText: { fontFamily: theme.font.medium, fontSize: theme.size.base, color: theme.color.textMuted },
+  segmentTextActive: { fontFamily: theme.font.semibold, color: theme.color.text },
   chip: {
     paddingHorizontal: theme.space(3.5),
     paddingVertical: theme.space(2),
@@ -442,8 +453,8 @@ const s = StyleSheet.create({
     marginRight: theme.space(2),
   },
   chipActive: { backgroundColor: theme.color.accentSoft, borderColor: theme.color.accent },
-  chipText: { fontSize: 14, color: theme.color.textMuted },
-  chipTextActive: { color: theme.color.accent, fontWeight: '600' },
+  chipText: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.textMuted },
+  chipTextActive: { fontFamily: theme.font.semibold, color: theme.color.accent },
   units: { marginTop: theme.space(2) },
   summary: {
     flexDirection: 'row',
@@ -452,8 +463,8 @@ const s = StyleSheet.create({
     paddingVertical: theme.space(3),
     marginBottom: theme.space(3),
   },
-  summaryText: { flex: 1, fontSize: 14, color: theme.color.textMuted },
-  summaryAction: { fontSize: 14, fontWeight: '600', color: theme.color.accent },
+  summaryText: { fontFamily: theme.font.regular, flex: 1, fontSize: theme.size.md, color: theme.color.textMuted },
+  summaryAction: { fontFamily: theme.font.semibold, fontSize: theme.size.md, color: theme.color.accent },
   deleteBtn: {
     marginTop: theme.space(6),
     paddingVertical: theme.space(3.5),
@@ -461,5 +472,5 @@ const s = StyleSheet.create({
     backgroundColor: theme.color.dangerSoft,
     alignItems: 'center',
   },
-  deleteText: { color: theme.color.danger, fontWeight: '600', fontSize: 15 },
-});
+  deleteText: { fontFamily: theme.font.semibold, color: theme.color.danger, fontSize: theme.size.base },
+}));

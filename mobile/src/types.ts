@@ -38,7 +38,7 @@ export interface Item {
 /** Everything except the fields the database fills in itself. */
 export type ItemDraft = Omit<Item, 'id' | 'createdAt' | 'updatedAt'>;
 
-export interface ShoppingTripItem {
+interface ShoppingTripItem {
   name: string;
   category: string;
   qty: number;

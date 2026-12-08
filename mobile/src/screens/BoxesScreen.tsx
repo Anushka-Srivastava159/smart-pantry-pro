@@ -1,11 +1,13 @@
 import { useRoute, type RouteProp } from '@react-navigation/native';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { BackHome } from '../components/BackHome';
+import { Background } from '../components/Background';
+import { IconTile, ItemPicture } from '../components/ItemPicture';
 import { useInventory } from '../state/InventoryContext';
-import { formatQty, theme } from '../theme';
+import { formatQty, theme, themed } from '../theme';
 
 type Params = { Boxes: { code?: string } | undefined };
 
@@ -19,20 +21,19 @@ export function BoxesScreen() {
     [locations, boxes],
   );
 
-  const [room, setRoom] = useState('');
+  const [picked, setRoom] = useState('');
+  const room = picked || rooms[0] || '';
   const [name, setName] = useState('');
   const [count, setCount] = useState('15');
   const [open, setOpen] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!room && rooms.length) setRoom(rooms[0]);
-  }, [rooms, room]);
-
   // Arriving from a scan (or a link) opens that box.
-  useEffect(() => {
-    const code = route.params?.code;
+  const code = route.params?.code;
+  const [arrivedFor, setArrivedFor] = useState<string | undefined>(undefined);
+  if (code !== arrivedFor) {
+    setArrivedFor(code);
     if (code) setOpen(code);
-  }, [route.params?.code]);
+  }
 
   const contents = (code: string) => items.filter((i) => i.location === code);
 
@@ -49,11 +50,13 @@ export function BoxesScreen() {
   };
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <BackHome />
+    <View style={s.screen}>
+      <Background />
+    <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <BackHome to="Settings" label="Settings" />
       <Text style={s.title}>Boxes</Text>
       <Text style={s.subtitle}>
-        {boxes.length} box{boxes.length === 1 ? '' : 'es'} · scan a box's QR label to see what is inside
+        {boxes.length} box{boxes.length === 1 ? '' : 'es'} · scan a box’s QR label to see what is inside
       </Text>
 
       <View style={s.card}>
@@ -71,7 +74,7 @@ export function BoxesScreen() {
               >
                 <View style={s.chipInner}>
                   <View style={[s.dot, { backgroundColor: c }]} />
-                  <Text style={[s.chipText, active && { color: c, fontWeight: '600' }]}>{r}</Text>
+                  <Text style={[s.chipText, active && { fontFamily: theme.font.semibold, color: c }]}>{r}</Text>
                 </View>
               </Pressable>
             );
@@ -118,20 +121,23 @@ export function BoxesScreen() {
         </View>
       ) : (
         boxes.map((b) => {
-          const color = colorForRoom(b.code);
           const inside = contents(b.code);
           const isOpen = open === b.code;
           return (
-            <View key={b.code} style={[s.box, { borderLeftColor: color }]}>
-              <Pressable style={s.boxHead} onPress={() => setOpen(isOpen ? null : b.code)}>
+            <View key={b.code} style={s.box}>
+              <Pressable
+                style={({ pressed }) => [s.boxHead, pressed && s.pressed]}
+                onPress={() => setOpen(isOpen ? null : b.code)}
+                accessibilityState={{ expanded: isOpen }}
+              >
+                <IconTile name="box" />
                 <View style={s.flex}>
-                  <Text style={s.boxCode}>{b.code}</Text>
                   <Text style={s.boxName} numberOfLines={1}>{b.name}</Text>
-                  <Text style={s.boxMeta}>
-                    {b.room} · {inside.length} item{inside.length === 1 ? '' : 's'}
+                  <Text style={s.boxMeta} numberOfLines={1}>
+                    {b.code} · {b.room} · {inside.length} item{inside.length === 1 ? '' : 's'}
                   </Text>
                 </View>
-                <Text style={s.chev}>{isOpen ? '▾' : '▸'}</Text>
+                <Text style={[s.chev, isOpen && s.chevOpen]}>›</Text>
               </Pressable>
 
               {isOpen && (
@@ -161,7 +167,7 @@ export function BoxesScreen() {
                         >
                           <View style={s.chipInner}>
                             <View style={[s.dot, { backgroundColor: c }]} />
-                            <Text style={[s.chipText, active && { color: c, fontWeight: '600' }]}>{r}</Text>
+                            <Text style={[s.chipText, active && { fontFamily: theme.font.semibold, color: c }]}>{r}</Text>
                           </View>
                         </Pressable>
                       );
@@ -176,6 +182,7 @@ export function BoxesScreen() {
                   ) : (
                     inside.map((i) => (
                       <View key={i.id} style={s.itemRow}>
+                        <ItemPicture item={i} />
                         <Text style={s.itemName} numberOfLines={1}>{i.name}</Text>
                         <Text style={s.itemQty}>{formatQty(i.current, i.unit)}</Text>
                       </View>
@@ -188,15 +195,16 @@ export function BoxesScreen() {
         })
       )}
     </ScrollView>
+    </View>
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.color.bg },
-  content: { padding: theme.space(4), paddingTop: theme.space(14), paddingBottom: theme.space(24), gap: theme.space(3) },
+  content: { ...theme.column, padding: theme.space(4), paddingTop: theme.space(14), paddingBottom: theme.space(24), gap: theme.space(3) },
   flex: { flex: 1 },
-  title: { fontSize: 30, fontWeight: '700', color: theme.color.text, letterSpacing: -0.5 },
-  subtitle: { fontSize: 14, color: theme.color.textMuted, marginBottom: theme.space(1) },
+  title: { fontFamily: theme.font.bold, fontSize: theme.size.h1, color: theme.color.text, letterSpacing: -0.5 },
+  subtitle: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.textMuted, marginBottom: theme.space(1) },
   card: {
     backgroundColor: theme.color.surface,
     borderRadius: theme.radius.lg,
@@ -205,18 +213,19 @@ const s = StyleSheet.create({
     padding: theme.space(4),
     gap: theme.space(3),
   },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: theme.color.text },
-  hint: { fontSize: 13, color: theme.color.textMuted, lineHeight: 18 },
+  cardTitle: { fontFamily: theme.font.bold, fontSize: theme.size.lg, color: theme.color.text },
+  hint: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: theme.color.textMuted, lineHeight: 18 },
   gap: { marginTop: theme.space(2) },
   row: { flexDirection: 'row', gap: theme.space(2), alignItems: 'center' },
   input: {
+    fontFamily: theme.font.regular,
     backgroundColor: theme.color.bg,
     borderWidth: 1,
     borderColor: theme.color.border,
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.space(3.5),
     paddingVertical: theme.space(3),
-    fontSize: 15,
+    fontSize: theme.size.base,
     color: theme.color.text,
   },
   countInput: { width: 72, textAlign: 'center' },
@@ -228,9 +237,9 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   btnPrimary: { backgroundColor: theme.color.accent },
-  btnPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  btnPrimaryText: { fontFamily: theme.font.bold, color: theme.color.onAccent, fontSize: theme.size.base },
   btnGhost: { backgroundColor: theme.color.bg, borderWidth: 1, borderColor: theme.color.border },
-  btnGhostText: { color: theme.color.text, fontWeight: '600', fontSize: 15 },
+  btnGhostText: { fontFamily: theme.font.semibold, color: theme.color.text, fontSize: theme.size.base },
   chipRow: { gap: theme.space(2), paddingVertical: theme.space(1) },
   chip: {
     paddingHorizontal: theme.space(3.5),
@@ -241,31 +250,28 @@ const s = StyleSheet.create({
     borderColor: theme.color.border,
   },
   chipInner: { flexDirection: 'row', alignItems: 'center', gap: theme.space(1.5) },
-  chipText: { fontSize: 14, color: theme.color.textMuted },
+  chipText: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.textMuted },
   dot: { width: 10, height: 10, borderRadius: 5 },
   empty: { alignItems: 'center', paddingTop: theme.space(8) },
-  emptyTitle: { fontSize: 17, fontWeight: '600', color: theme.color.text },
-  emptyText: { fontSize: 14, color: theme.color.textMuted, marginTop: theme.space(1) },
-  box: {
-    backgroundColor: theme.color.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.color.border,
-    borderLeftWidth: 5,
-  },
-  boxHead: { flexDirection: 'row', alignItems: 'center', padding: theme.space(4) },
-  boxCode: { fontSize: 13, fontWeight: '700', color: theme.color.textMuted, letterSpacing: 0.5 },
-  boxName: { fontSize: 17, fontWeight: '600', color: theme.color.text, marginTop: 2 },
-  boxMeta: { fontSize: 13, color: theme.color.textMuted, marginTop: 2 },
-  chev: { fontSize: 16, color: theme.color.textMuted, paddingLeft: theme.space(2) },
-  boxBody: { paddingHorizontal: theme.space(4), paddingBottom: theme.space(4), gap: theme.space(2) },
+  emptyTitle: { fontFamily: theme.font.semibold, fontSize: theme.size.xl, color: theme.color.text },
+  emptyText: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.textMuted, marginTop: theme.space(1) },
+  // The same rows as the item lists: the card, then the row layout without a second card inside it.
+  box: theme.listCard,
+  boxHead: { ...theme.listRow, borderWidth: 0, backgroundColor: 'transparent' },
+  pressed: { opacity: 0.6 },
+  boxName: { fontFamily: theme.font.semibold, fontSize: theme.size.lg, color: theme.color.text },
+  boxMeta: { fontFamily: theme.font.regular, fontSize: theme.size.sm, color: theme.color.textMuted },
+  chev: { fontFamily: theme.font.regular, fontSize: theme.size.h2, color: theme.color.textMuted },
+  chevOpen: { transform: [{ rotate: '90deg' }] },
+  boxBody: { paddingHorizontal: theme.space(3), paddingBottom: theme.space(4), gap: theme.space(2) },
   itemRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.space(3),
     paddingVertical: theme.space(2),
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: theme.color.border,
   },
-  itemName: { fontSize: 15, color: theme.color.text, flex: 1, paddingRight: theme.space(2) },
-  itemQty: { fontSize: 14, color: theme.color.textMuted },
-});
+  itemName: { fontFamily: theme.font.regular, fontSize: theme.size.base, color: theme.color.text, flex: 1, paddingRight: theme.space(2) },
+  itemQty: { fontFamily: theme.font.regular, fontSize: theme.size.md, color: theme.color.textMuted },
+}));
